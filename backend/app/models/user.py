@@ -34,7 +34,7 @@ class User(Base):
     )
 
     tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="users")
-    role: Mapped["Role"] = relationship("Role", back_populates="users")
+    role: Mapped["Role"] = relationship("Role", back_populates="users", lazy="selectin")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),

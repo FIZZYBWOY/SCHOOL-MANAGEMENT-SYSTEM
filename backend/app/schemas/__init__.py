@@ -12,6 +12,7 @@ from app.schemas.auth import (
 )
 from app.schemas.class_ import ClassCreate, ClassResponse, ClassUpdate
 from app.schemas.csv_import import CSVImportResult, CSVImportRowError
+from app.schemas.fee_structure import FeeStructureCreate, FeeStructureResponse, FeeStructureUpdate
 from app.schemas.guardian import (
     GuardianCreate,
     GuardianResponse,
@@ -20,6 +21,14 @@ from app.schemas.guardian import (
     StudentGuardianResponse,
 )
 from app.schemas.health import HealthResponse
+from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoiceUpdate, InvoiceWithBalance
+from app.schemas.ledger_entry import LedgerEntryCreate, LedgerEntryResponse, StudentBalanceResponse
+from app.schemas.payment_webhook import (
+    PaymentWebhookCreate,
+    PaymentWebhookResponse,
+    WebhookProcessRequest,
+    WebhookProcessResponse,
+)
 from app.schemas.student import (
     StudentCreate,
     StudentListResponse,
@@ -63,4 +72,18 @@ __all__ = [
     "StudentGuardianResponse",
     "CSVImportResult",
     "CSVImportRowError",
+    "FeeStructureCreate",
+    "FeeStructureResponse",
+    "FeeStructureUpdate",
+    "InvoiceCreate",
+    "InvoiceResponse",
+    "InvoiceUpdate",
+    "InvoiceWithBalance",
+    "LedgerEntryCreate",
+    "LedgerEntryResponse",
+    "StudentBalanceResponse",
+    "PaymentWebhookCreate",
+    "PaymentWebhookResponse",
+    "WebhookProcessRequest",
+    "WebhookProcessResponse",
 ]

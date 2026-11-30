@@ -10,6 +10,7 @@ from jose import JWTError, jwt
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -136,7 +137,9 @@ async def get_current_user(
         )
 
     result = await db.execute(
-        select(User).where(User.id == uuid.UUID(token_data.sub))
+        select(User)
+        .options(selectinload(User.role))
+        .where(User.id == uuid.UUID(token_data.sub))
     )
     user = result.scalar_one_or_none()
 

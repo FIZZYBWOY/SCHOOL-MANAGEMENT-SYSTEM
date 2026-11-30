@@ -7,8 +7,12 @@ from app.api.v1.endpoints import (
     academic_year,
     auth,
     class_,
+    fee_structure,
     guardian,
     health,
+    invoice,
+    ledger,
+    payment_webhook,
     student,
     term,
 )
@@ -52,6 +56,10 @@ app.include_router(term.router, prefix=api_prefix)
 app.include_router(class_.router, prefix=api_prefix)
 app.include_router(student.router, prefix=api_prefix)
 app.include_router(guardian.router, prefix=api_prefix)
+app.include_router(fee_structure.router, prefix=api_prefix)
+app.include_router(invoice.router, prefix=api_prefix)
+app.include_router(ledger.router, prefix=api_prefix)
+app.include_router(payment_webhook.router, prefix=api_prefix)
 
 
 @app.get("/")
