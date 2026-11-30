@@ -13,7 +13,18 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import settings  # noqa: E402
 from app.core.database import Base  # noqa: E402
-from app.models import Tenant, Role, User, AuditLog  # noqa: E402
+from app.models import (  # noqa: E402
+    AcademicYear,
+    AuditLog,
+    Class,
+    Guardian,
+    Role,
+    Student,
+    StudentGuardian,
+    Tenant,
+    Term,
+    User,
+)
 
 # this is the Alembic Config object
 config = context.config
