@@ -36,6 +36,7 @@ class StudentGuardian(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="student_guardians")
     student: Mapped["Student"] = relationship("Student", back_populates="guardians")
     guardian: Mapped["Guardian"] = relationship("Guardian", back_populates="students")
 

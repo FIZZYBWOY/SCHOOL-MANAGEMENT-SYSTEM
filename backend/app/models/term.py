@@ -33,8 +33,11 @@ class Term(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="terms")
     academic_year: Mapped["AcademicYear"] = relationship("AcademicYear", back_populates="terms")
+    fee_structures: Mapped[list["FeeStructure"]] = relationship("FeeStructure", back_populates="term")
+    assessments: Mapped[list["Assessment"]] = relationship("Assessment", back_populates="term")
+    report_cards: Mapped[list["ReportCard"]] = relationship("ReportCard", back_populates="term")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "academic_year_id", "name", name="uq_terms_tenant_year_name"),

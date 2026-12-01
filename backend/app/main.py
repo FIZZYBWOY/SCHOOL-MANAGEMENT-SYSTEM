@@ -5,15 +5,20 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.endpoints import (
     academic_year,
+    assessment,
     auth,
     class_,
     fee_structure,
+    grading_scheme,
     guardian,
     health,
     invoice,
     ledger,
+    mark,
     payment_webhook,
+    report_card,
     student,
+    subject,
     term,
 )
 from app.core.config import settings
@@ -60,6 +65,11 @@ app.include_router(fee_structure.router, prefix=api_prefix)
 app.include_router(invoice.router, prefix=api_prefix)
 app.include_router(ledger.router, prefix=api_prefix)
 app.include_router(payment_webhook.router, prefix=api_prefix)
+app.include_router(subject.router, prefix=api_prefix, tags=["subjects"])
+app.include_router(grading_scheme.router, prefix=api_prefix, tags=["grading-schemes"])
+app.include_router(assessment.router, prefix=api_prefix, tags=["assessments"])
+app.include_router(mark.router, prefix=api_prefix, tags=["marks"])
+app.include_router(report_card.router, prefix=api_prefix, tags=["report-cards"])
 
 
 @app.get("/")

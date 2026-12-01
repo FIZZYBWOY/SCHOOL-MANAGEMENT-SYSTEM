@@ -52,9 +52,10 @@ class Invoice(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
-    student: Mapped["Student"] = relationship("Student")
-    fee_structure: Mapped["FeeStructure | None"] = relationship("FeeStructure")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="invoices")
+    student: Mapped["Student"] = relationship("Student", back_populates="invoices")
+    fee_structure: Mapped["FeeStructure | None"] = relationship("FeeStructure", back_populates="invoices")
+    ledger_entries: Mapped[list["LedgerEntry"]] = relationship("LedgerEntry", back_populates="invoice")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "invoice_number", name="uq_invoices_tenant_invoice_number"),

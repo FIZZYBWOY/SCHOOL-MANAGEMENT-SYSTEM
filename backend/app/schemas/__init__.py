@@ -3,6 +3,17 @@ from app.schemas.academic_year import (
     AcademicYearResponse,
     AcademicYearUpdate,
 )
+from app.schemas.assessment import (
+    AssessmentTypeCreate,
+    AssessmentTypeResponse,
+    AssessmentTypeUpdate,
+    AssessmentCreate,
+    AssessmentResponse,
+    AssessmentUpdate,
+    AssessmentListResponse,
+    BulkAssessmentCreate,
+    AssessmentPublishRequest,
+)
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
@@ -13,6 +24,13 @@ from app.schemas.auth import (
 from app.schemas.class_ import ClassCreate, ClassResponse, ClassUpdate
 from app.schemas.csv_import import CSVImportResult, CSVImportRowError
 from app.schemas.fee_structure import FeeStructureCreate, FeeStructureResponse, FeeStructureUpdate
+from app.schemas.grading_scheme import (
+    GradingSchemeCreate,
+    GradingSchemeResponse,
+    GradingSchemeUpdate,
+    GradingSchemeListResponse,
+    GradingSchemeDefaultRequest,
+)
 from app.schemas.guardian import (
     GuardianCreate,
     GuardianResponse,
@@ -23,11 +41,32 @@ from app.schemas.guardian import (
 from app.schemas.health import HealthResponse
 from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoiceUpdate, InvoiceWithBalance
 from app.schemas.ledger_entry import LedgerEntryCreate, LedgerEntryResponse, StudentBalanceResponse
+from app.schemas.mark import (
+    MarkCreate,
+    MarkResponse,
+    MarkUpdate,
+    MarkListResponse,
+    BulkMarkCreate,
+    BulkMarkUpdate,
+    MarkEntryRequest,
+    MarkEntryBatch,
+)
 from app.schemas.payment_webhook import (
     PaymentWebhookCreate,
     PaymentWebhookResponse,
     WebhookProcessRequest,
     WebhookProcessResponse,
+)
+from app.schemas.report_card import (
+    ReportCardSubjectCreate,
+    ReportCardSubjectResponse,
+    ReportCardCreate,
+    ReportCardResponse,
+    ReportCardUpdate,
+    ReportCardListResponse,
+    ReportCardGenerateRequest,
+    ReportCardPublishRequest,
+    ReportCardVerificationResponse,
 )
 from app.schemas.student import (
     StudentCreate,
@@ -35,6 +74,7 @@ from app.schemas.student import (
     StudentResponse,
     StudentUpdate,
 )
+from app.schemas.subject import SubjectCreate, SubjectResponse, SubjectUpdate, SubjectListResponse
 from app.schemas.tenant import TenantCreate, TenantResponse, TenantUpdate
 from app.schemas.term import TermCreate, TermResponse, TermUpdate
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
@@ -86,4 +126,39 @@ __all__ = [
     "PaymentWebhookResponse",
     "WebhookProcessRequest",
     "WebhookProcessResponse",
+    "SubjectCreate",
+    "SubjectResponse",
+    "SubjectUpdate",
+    "SubjectListResponse",
+    "GradingSchemeCreate",
+    "GradingSchemeResponse",
+    "GradingSchemeUpdate",
+    "GradingSchemeListResponse",
+    "GradingSchemeDefaultRequest",
+    "AssessmentTypeCreate",
+    "AssessmentTypeResponse",
+    "AssessmentTypeUpdate",
+    "AssessmentCreate",
+    "AssessmentResponse",
+    "AssessmentUpdate",
+    "AssessmentListResponse",
+    "BulkAssessmentCreate",
+    "AssessmentPublishRequest",
+    "MarkCreate",
+    "MarkResponse",
+    "MarkUpdate",
+    "MarkListResponse",
+    "BulkMarkCreate",
+    "BulkMarkUpdate",
+    "MarkEntryRequest",
+    "MarkEntryBatch",
+    "ReportCardSubjectCreate",
+    "ReportCardSubjectResponse",
+    "ReportCardCreate",
+    "ReportCardResponse",
+    "ReportCardUpdate",
+    "ReportCardListResponse",
+    "ReportCardGenerateRequest",
+    "ReportCardPublishRequest",
+    "ReportCardVerificationResponse",
 ]

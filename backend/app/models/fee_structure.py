@@ -46,10 +46,11 @@ class FeeStructure(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
-    academic_year: Mapped["AcademicYear"] = relationship("AcademicYear")
-    term: Mapped["Term | None"] = relationship("Term")
-    class_: Mapped["Class | None"] = relationship("Class")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="fee_structures")
+    academic_year: Mapped["AcademicYear"] = relationship("AcademicYear", back_populates="fee_structures")
+    term: Mapped["Term | None"] = relationship("Term", back_populates="fee_structures")
+    class_: Mapped["Class | None"] = relationship("Class", back_populates="fee_structures")
+    invoices: Mapped[list["Invoice"]] = relationship("Invoice", back_populates="fee_structure")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", "academic_year_id", "term_id", "class_id", "boarding_status",

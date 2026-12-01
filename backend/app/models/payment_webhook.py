@@ -53,7 +53,7 @@ class PaymentWebhook(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="payment_webhooks")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "provider", "external_tx_id",

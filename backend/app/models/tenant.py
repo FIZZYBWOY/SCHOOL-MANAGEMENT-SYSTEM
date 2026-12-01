@@ -21,6 +21,23 @@ class Tenant(Base):
     )
 
     users: Mapped[list["User"]] = relationship("User", back_populates="tenant")
+    academic_years: Mapped[list["AcademicYear"]] = relationship("AcademicYear", back_populates="tenant")
+    terms: Mapped[list["Term"]] = relationship("Term", back_populates="tenant")
+    classes: Mapped[list["Class"]] = relationship("Class", back_populates="tenant")
+    students: Mapped[list["Student"]] = relationship("Student", back_populates="tenant")
+    guardians: Mapped[list["Guardian"]] = relationship("Guardian", back_populates="tenant")
+    student_guardians: Mapped[list["StudentGuardian"]] = relationship("StudentGuardian", back_populates="tenant")
+    fee_structures: Mapped[list["FeeStructure"]] = relationship("FeeStructure", back_populates="tenant")
+    invoices: Mapped[list["Invoice"]] = relationship("Invoice", back_populates="tenant")
+    ledger_entries: Mapped[list["LedgerEntry"]] = relationship("LedgerEntry", back_populates="tenant")
+    payment_webhooks: Mapped[list["PaymentWebhook"]] = relationship("PaymentWebhook", back_populates="tenant")
+    subjects: Mapped[list["Subject"]] = relationship("Subject", back_populates="tenant")
+    grading_schemes: Mapped[list["GradingScheme"]] = relationship("GradingScheme", back_populates="tenant")
+    assessment_types: Mapped[list["AssessmentType"]] = relationship("AssessmentType", back_populates="tenant")
+    assessments: Mapped[list["Assessment"]] = relationship("Assessment", back_populates="tenant")
+    marks: Mapped[list["Mark"]] = relationship("Mark", back_populates="tenant")
+    report_cards: Mapped[list["ReportCard"]] = relationship("ReportCard", back_populates="tenant")
+    audit_logs: Mapped[list["AuditLog"]] = relationship("AuditLog", back_populates="tenant")
 
     __table_args__ = (
         UniqueConstraint("slug", name="uq_tenants_slug"),

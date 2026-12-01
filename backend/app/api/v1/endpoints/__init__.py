@@ -1,14 +1,19 @@
 from app.api.v1.endpoints import (
     academic_year,
+    assessment,
     auth,
     class_,
     fee_structure,
+    grading_scheme,
     guardian,
     health,
     invoice,
     ledger,
+    mark,
     payment_webhook,
+    report_card,
     student,
+    subject,
     term,
 )
 
@@ -24,4 +29,9 @@ __all__ = [
     "invoice",
     "ledger",
     "payment_webhook",
+    "subject",
+    "grading_scheme",
+    "assessment",
+    "mark",
+    "report_card",
 ]

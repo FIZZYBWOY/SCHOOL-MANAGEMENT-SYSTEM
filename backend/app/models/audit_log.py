@@ -39,7 +39,7 @@ class AuditLog(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="audit_logs")
     actor: Mapped["User | None"] = relationship("User")
 
     __table_args__ = (

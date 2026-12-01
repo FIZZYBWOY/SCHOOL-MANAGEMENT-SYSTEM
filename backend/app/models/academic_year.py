@@ -27,8 +27,11 @@ class AcademicYear(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="academic_years")
     terms: Mapped[list["Term"]] = relationship("Term", back_populates="academic_year", cascade="all, delete-orphan")
+    fee_structures: Mapped[list["FeeStructure"]] = relationship("FeeStructure", back_populates="academic_year")
+    assessments: Mapped[list["Assessment"]] = relationship("Assessment", back_populates="academic_year")
+    report_cards: Mapped[list["ReportCard"]] = relationship("ReportCard", back_populates="academic_year")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_academic_years_tenant_name"),

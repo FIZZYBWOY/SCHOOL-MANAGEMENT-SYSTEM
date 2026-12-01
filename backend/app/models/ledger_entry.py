@@ -68,9 +68,9 @@ class LedgerEntry(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
 
-    tenant: Mapped["Tenant"] = relationship("Tenant")
-    student: Mapped["Student"] = relationship("Student")
-    invoice: Mapped["Invoice | None"] = relationship("Invoice")
+    tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="ledger_entries")
+    student: Mapped["Student"] = relationship("Student", back_populates="ledger_entries")
+    invoice: Mapped["Invoice | None"] = relationship("Invoice", back_populates="ledger_entries")
     created_by_user: Mapped["User | None"] = relationship("User")
 
     __table_args__ = (

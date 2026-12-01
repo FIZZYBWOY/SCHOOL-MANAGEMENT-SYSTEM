@@ -3,12 +3,12 @@
 This module provides types that work with both PostgreSQL and SQLite,
 enabling tests to run against SQLite while production uses PostgreSQL.
 """
+import uuid
 from sqlalchemy import UUID as SQLAlchemyUUID
 from sqlalchemy import JSON
 from sqlalchemy.types import TypeDecorator, CHAR
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import JSONB
-import uuid
 
 
 class GUID(TypeDecorator):
@@ -47,7 +47,7 @@ class GUID(TypeDecorator):
             return value
 
 
-class JSONDict(TypeDecorator):
+class JSONBType(TypeDecorator):
     """Platform-independent JSON type.
 
     Uses PostgreSQL's JSONB type when available, otherwise uses
@@ -67,3 +67,7 @@ class JSONDict(TypeDecorator):
 
     def process_result_value(self, value, dialect):
         return value
+
+
+# Alias for backward compatibility
+JSONDict = JSONBType
