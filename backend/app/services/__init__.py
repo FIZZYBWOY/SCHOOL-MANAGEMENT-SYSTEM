@@ -9,6 +9,16 @@ from app.services.guardian import GuardianService
 from app.services.invoice import InvoiceService
 from app.services.ledger import LedgerService
 from app.services.mark import MarkService
+from app.services.notification import (
+    AfricasTalkingSMSProvider,
+    AirtelSMSProvider,
+    MockSMSProvider,
+    MTNSMSProvider,
+    NotificationService,
+    SMSDeliveryResult,
+    SMSProvider,
+    get_sms_provider,
+)
 from app.services.payment_webhook import PaymentWebhookService
 from app.services.report_card import ReportCardService, ReportCardSubjectService
 from app.services.student import StudentService
@@ -34,4 +44,12 @@ __all__ = [
     "MarkService",
     "ReportCardService",
     "ReportCardSubjectService",
+    "NotificationService",
+    "SMSProvider",
+    "MockSMSProvider",
+    "AfricasTalkingSMSProvider",
+    "MTNSMSProvider",
+    "AirtelSMSProvider",
+    "SMSDeliveryResult",
+    "get_sms_provider",
 ]

@@ -51,6 +51,16 @@ from app.schemas.mark import (
     MarkEntryRequest,
     MarkEntryBatch,
 )
+from app.schemas.notification import (
+    BulkFeeReminderRequest,
+    NotificationDispatchRequest,
+    NotificationLogListResponse,
+    NotificationLogResponse,
+    NotificationTemplateCreate,
+    NotificationTemplateListResponse,
+    NotificationTemplateResponse,
+    NotificationTemplateUpdate,
+)
 from app.schemas.payment_webhook import (
     PaymentWebhookCreate,
     PaymentWebhookResponse,
@@ -161,4 +171,12 @@ __all__ = [
     "ReportCardGenerateRequest",
     "ReportCardPublishRequest",
     "ReportCardVerificationResponse",
+    "NotificationTemplateCreate",
+    "NotificationTemplateUpdate",
+    "NotificationTemplateResponse",
+    "NotificationTemplateListResponse",
+    "NotificationDispatchRequest",
+    "BulkFeeReminderRequest",
+    "NotificationLogResponse",
+    "NotificationLogListResponse",
 ]

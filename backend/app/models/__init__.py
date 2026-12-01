@@ -8,6 +8,14 @@ from app.models.guardian import Guardian
 from app.models.invoice import Invoice, InvoiceStatus
 from app.models.ledger_entry import LedgerEntry, LedgerEntryType, LedgerEntrySource
 from app.models.mark import Mark
+from app.models.notification import (
+    NotificationTemplate,
+    NotificationLog,
+    NotificationEventType,
+    NotificationChannel,
+    NotificationProvider,
+    NotificationStatus,
+)
 from app.models.payment_webhook import PaymentWebhook, PaymentProvider, WebhookStatus
 from app.models.report_card import ReportCard, ReportCardSubject, ReportCardStatus
 from app.models.role import Role
@@ -52,4 +60,10 @@ __all__ = [
     "ReportCard",
     "ReportCardSubject",
     "ReportCardStatus",
+    "NotificationTemplate",
+    "NotificationLog",
+    "NotificationEventType",
+    "NotificationChannel",
+    "NotificationProvider",
+    "NotificationStatus",
 ]

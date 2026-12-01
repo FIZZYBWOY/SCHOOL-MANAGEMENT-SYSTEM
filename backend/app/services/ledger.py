@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -12,6 +13,8 @@ from app.models.student import Student
 from app.services.audit import log_audit
 from app.services.base import TenantScopedService
 from app.schemas.ledger_entry import StudentBalanceResponse
+
+logger = logging.getLogger(__name__)
 
 
 class LedgerService(TenantScopedService[LedgerEntry]):
@@ -135,8 +138,8 @@ class LedgerService(TenantScopedService[LedgerEntry]):
         invoice_id: UUID | None = None,
         ip_address: str | None = None,
     ) -> LedgerEntry:
-        """Record a payment (credit) for a student."""
-        return await self.create_manual_entry(
+        """Record a payment (credit) for a student and trigger receipt notification."""
+        entry = await self.create_manual_entry(
             db=db,
             tenant_id=tenant_id,
             actor_id=actor_id,
@@ -149,6 +152,24 @@ class LedgerService(TenantScopedService[LedgerEntry]):
             invoice_id=invoice_id,
             ip_address=ip_address,
         )
+        try:
+            from app.services.notification import NotificationService
+
+            balance_resp = await self.get_student_balance(db, tenant_id, student_id)
+            async with db.begin_nested():
+                await NotificationService().notify_payment_received(
+                    db=db,
+                    tenant_id=tenant_id,
+                    student_id=student_id,
+                    amount=amount,
+                    reference_id=reference_id,
+                    balance=balance_resp.balance,
+                    actor_id=actor_id,
+                    ip_address=ip_address,
+                )
+        except Exception as exc:
+            logger.warning("Non-blocking payment notification failed: %s", exc)
+        return entry
 
     async def record_bursary(
         self,

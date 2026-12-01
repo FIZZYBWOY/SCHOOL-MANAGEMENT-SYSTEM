@@ -18,6 +18,8 @@ from app.models import (  # noqa: E402
     AuditLog,
     Class,
     Guardian,
+    NotificationLog,
+    NotificationTemplate,
     Role,
     Student,
     StudentGuardian,

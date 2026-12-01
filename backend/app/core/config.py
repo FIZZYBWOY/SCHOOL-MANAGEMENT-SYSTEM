@@ -59,6 +59,16 @@ class Settings(BaseSettings):
     DEFAULT_PAGE_SIZE: int = 20
     MAX_PAGE_SIZE: int = 100
 
+    # Notifications / SMS Providers
+    SMS_PROVIDER: str = "mock"
+    AFRICASTALKING_USERNAME: str | None = None
+    AFRICASTALKING_API_KEY: str | None = None
+    AFRICASTALKING_SENDER_ID: str | None = None
+    MTN_SMS_API_KEY: str | None = None
+    MTN_SMS_SENDER_ID: str | None = None
+    AIRTEL_SMS_API_KEY: str | None = None
+    AIRTEL_SMS_SENDER_ID: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

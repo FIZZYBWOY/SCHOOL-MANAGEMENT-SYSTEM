@@ -37,6 +37,12 @@ class Tenant(Base):
     assessments: Mapped[list["Assessment"]] = relationship("Assessment", back_populates="tenant")
     marks: Mapped[list["Mark"]] = relationship("Mark", back_populates="tenant")
     report_cards: Mapped[list["ReportCard"]] = relationship("ReportCard", back_populates="tenant")
+    notification_templates: Mapped[list["NotificationTemplate"]] = relationship(
+        "NotificationTemplate", back_populates="tenant"
+    )
+    notification_logs: Mapped[list["NotificationLog"]] = relationship(
+        "NotificationLog", back_populates="tenant"
+    )
     audit_logs: Mapped[list["AuditLog"]] = relationship("AuditLog", back_populates="tenant")
 
     __table_args__ = (

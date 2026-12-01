@@ -1,3 +1,4 @@
+import logging
 import secrets
 from typing import Optional
 from uuid import UUID
@@ -23,6 +24,8 @@ from app.schemas.report_card import (
 from app.services.base import TenantScopedService
 from app.services.mark import MarkService
 from app.services.grading_scheme import GradingSchemeService
+
+logger = logging.getLogger(__name__)
 
 
 class ReportCardSubjectService(TenantScopedService[ReportCardSubject]):
@@ -319,8 +322,15 @@ class ReportCardService(TenantScopedService[ReportCard]):
 
         report_card.total_students_in_class = len(class_report_cards)
 
-    async def publish_report_cards(self, db: AsyncSession, tenant_id: UUID, request: ReportCardPublishRequest) -> int:
-        """Publish multiple report cards"""
+    async def publish_report_cards(
+        self,
+        db: AsyncSession,
+        tenant_id: UUID,
+        request: ReportCardPublishRequest,
+        actor_id: Optional[UUID] = None,
+        ip_address: Optional[str] = None,
+    ) -> int:
+        """Publish multiple report cards and notify guardians gracefully."""
         stmt = select(ReportCard).where(
             ReportCard.tenant_id == tenant_id,
             ReportCard.id.in_(request.report_card_ids),
@@ -328,15 +338,33 @@ class ReportCardService(TenantScopedService[ReportCard]):
         result = await db.execute(stmt)
         report_cards = result.scalars().all()
 
-        count = 0
+        newly_published: list[ReportCard] = []
         for rc in report_cards:
             if rc.status != ReportCardStatus.PUBLISHED:
                 rc.status = ReportCardStatus.PUBLISHED
                 rc.published_at = datetime.now(timezone.utc)
-                count += 1
+                newly_published.append(rc)
 
         await db.flush()
-        return count
+
+        if newly_published:
+            from app.services.notification import NotificationService
+
+            notif_service = NotificationService()
+            for rc in newly_published:
+                try:
+                    async with db.begin_nested():
+                        await notif_service.notify_report_card_published(
+                            db=db,
+                            tenant_id=tenant_id,
+                            report_card_id=rc.id,
+                            actor_id=actor_id,
+                            ip_address=ip_address,
+                        )
+                except Exception as exc:
+                    logger.warning("Non-blocking report card notification failed: %s", exc)
+
+        return len(newly_published)
 
     async def verify_report_card(self, db: AsyncSession, token: str) -> Optional[dict]:
         """Verify a report card by QR code token"""
