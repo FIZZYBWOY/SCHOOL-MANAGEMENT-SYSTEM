@@ -38,7 +38,10 @@ class ReportCard(Base):
         GUID(), ForeignKey("grading_schemes.id", ondelete="SET NULL"), nullable=True
     )
     status: Mapped[ReportCardStatus] = mapped_column(
-        Enum(ReportCardStatus, name="report_card_status_enum", native_enum=False),
+        Enum(
+            ReportCardStatus, name="report_card_status_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         default=ReportCardStatus.DRAFT,
         index=True,

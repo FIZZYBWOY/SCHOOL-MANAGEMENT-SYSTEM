@@ -35,7 +35,10 @@ class PaymentWebhook(Base):
         index=True,
     )
     provider: Mapped[PaymentProvider] = mapped_column(
-        Enum(PaymentProvider, name="payment_provider_enum", native_enum=False),
+        Enum(
+            PaymentProvider, name="payment_provider_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
@@ -44,7 +47,10 @@ class PaymentWebhook(Base):
     amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     payload: Mapped[dict | None] = mapped_column(JSONDict, nullable=True)
     status: Mapped[WebhookStatus] = mapped_column(
-        Enum(WebhookStatus, name="webhook_status_enum", native_enum=False),
+        Enum(
+            WebhookStatus, name="webhook_status_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         default=WebhookStatus.PROCESSED,
         nullable=False,
         index=True,

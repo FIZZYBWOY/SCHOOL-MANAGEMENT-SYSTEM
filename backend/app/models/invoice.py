@@ -42,7 +42,10 @@ class Invoice(Base):
     invoice_number: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     total_amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     status: Mapped[InvoiceStatus] = mapped_column(
-        Enum(InvoiceStatus, name="invoice_status_enum", native_enum=False),
+        Enum(
+            InvoiceStatus, name="invoice_status_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         default=InvoiceStatus.UNPAID,
         nullable=False,
         index=True,

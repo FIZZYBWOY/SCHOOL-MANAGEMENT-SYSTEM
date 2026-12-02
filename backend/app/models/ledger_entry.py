@@ -46,13 +46,19 @@ class LedgerEntry(Base):
         index=True,
     )
     entry_type: Mapped[LedgerEntryType] = mapped_column(
-        Enum(LedgerEntryType, name="ledger_entry_type_enum", native_enum=False),
+        Enum(
+            LedgerEntryType, name="ledger_entry_type_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
     amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     source: Mapped[LedgerEntrySource] = mapped_column(
-        Enum(LedgerEntrySource, name="ledger_entry_source_enum", native_enum=False),
+        Enum(
+            LedgerEntrySource, name="ledger_entry_source_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )

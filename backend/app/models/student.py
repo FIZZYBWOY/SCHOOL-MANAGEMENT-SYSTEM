@@ -42,10 +42,20 @@ class Student(Base):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     other_names: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    gender: Mapped[Gender] = mapped_column(Enum(Gender, name="gender_enum", native_enum=False), nullable=False)
+    gender: Mapped[Gender] = mapped_column(
+        Enum(
+            Gender, name="gender_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+    )
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
     boarding_status: Mapped[BoardingStatus] = mapped_column(
-        Enum(BoardingStatus, name="boarding_status_enum", native_enum=False), nullable=False
+        Enum(
+            BoardingStatus, name="boarding_status_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
     )
     class_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID(),
@@ -54,7 +64,10 @@ class Student(Base):
         index=True,
     )
     status: Mapped[StudentStatus] = mapped_column(
-        Enum(StudentStatus, name="student_status_enum", native_enum=False),
+        Enum(
+            StudentStatus, name="student_status_enum", native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         default=StudentStatus.ACTIVE,
         nullable=False,
         index=True,
