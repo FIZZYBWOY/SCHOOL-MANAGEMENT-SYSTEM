@@ -3,18 +3,21 @@ from uuid import UUID
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.rbac import require_bursar_or_above
+from app.core.rbac import require_bursar_or_above, require_parent_or_above
 from app.core.security import get_current_user, get_current_tenant
 from app.models.user import User
+from app.models.ledger_entry import LedgerEntrySource
 from app.schemas.ledger_entry import (
     LedgerEntryCreate,
     LedgerEntryResponse,
     StudentBalanceResponse,
 )
 from app.services.ledger import LedgerService
+from app.services.pdf_export import build_payment_receipt_pdf
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -236,3 +239,79 @@ async def get_invoice_ledger(
     """Get ledger entries for an invoice."""
     entries = await ledger_service.get_invoice_ledger(db, tenant_id, invoice_id)
     return entries
+
+
+@router.get(
+    "/entries/{entry_id}/pdf",
+    response_class=StreamingResponse,
+    summary="Download payment receipt as PDF",
+)
+async def download_payment_receipt_pdf(
+    entry_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_parent_or_above),
+    tenant_id: UUID = Depends(get_current_tenant),
+):
+    """
+    Download a payment receipt as a PDF file.
+
+    Requires parent role or above (bursar, headteacher, director, super_admin, parent, student).
+    Returns the PDF inline for viewing in browser.
+    """
+    # Get ledger entry with details
+    entry = await ledger_service.get_entry_with_details(db, tenant_id, entry_id)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Ledger entry not found")
+
+    # Verify this is a payment entry
+    if entry.source != LedgerEntrySource.PAYMENT:
+        raise HTTPException(status_code=400, detail="This endpoint is only for payment entries")
+
+    student = entry.student
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    # Get invoice if linked
+    invoice = entry.invoice
+
+    # Calculate balance before/after this payment
+    # We need to compute balance before this specific payment
+    balance_response = await ledger_service.get_student_balance(db, tenant_id, student.id)
+    balance_after = balance_response.balance
+
+    # Balance before = balance after + amount (since payment is a credit reducing the balance)
+    balance_before = balance_after + Decimal(str(entry.amount))
+
+    # Prepare filename
+    safe_student_name = f"{student.first_name}_{student.last_name}".replace(" ", "_")
+    filename = f"receipt_{safe_student_name}_{student.admission_number}_{entry_id}.pdf"
+
+    # Generate PDF
+    pdf_buffer = build_payment_receipt_pdf(
+        school_name=entry.tenant.name if entry.tenant else "School",
+        receipt_number=f"RCT-{entry.reference_id}",
+        receipt_date=entry.created_at,
+        student_name=f"{student.first_name} {student.last_name}",
+        admission_number=student.admission_number,
+        class_name=student.class_.name if student.class_ else "N/A",
+        stream=student.class_.stream if student.class_ else None,
+        amount=Decimal(str(entry.amount)),
+        currency="UGX",
+        payment_source=entry.source.value.replace("_", " ").title(),
+        payment_channel=entry.source.value.replace("_", " ").title(),
+        transaction_reference=entry.reference_id,
+        invoice_number=invoice.invoice_number if invoice else None,
+        balance_before=balance_before,
+        balance_after=balance_after,
+        paid_by=entry.created_by_user.full_name if entry.created_by_user else None,
+        phone_number=None,  # Not stored in ledger entry
+        notes=entry.description,
+    )
+
+    # Return streaming response
+    pdf_buffer.seek(0)
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )

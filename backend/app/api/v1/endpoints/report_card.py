@@ -2,6 +2,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -19,6 +20,7 @@ from app.schemas.report_card import (
     ReportCardUpdate,
     ReportCardVerificationResponse,
 )
+from app.services.pdf_export import build_report_card_pdf
 from app.services.report_card import ReportCardService
 
 router = APIRouter(prefix="/report-cards", tags=["report-cards"])
@@ -200,3 +202,86 @@ async def delete_report_card(
     if not success:
         raise HTTPException(status_code=404, detail="Report card not found")
     await db.commit()
+
+
+@router.get(
+    "/{report_card_id}/pdf",
+    response_class=StreamingResponse,
+    summary="Download report card as PDF",
+)
+async def download_report_card_pdf(
+    report_card_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_teacher_or_above),
+    tenant: Tenant = Depends(get_current_tenant),
+):
+    """
+    Download a report card as a PDF file.
+
+    Requires teacher role or above. Returns the PDF inline for viewing in browser.
+    """
+    # Get report card with all details
+    report_card = await report_card_service.get_with_details(db, tenant.id, report_card_id)
+    if not report_card:
+        raise HTTPException(status_code=404, detail="Report card not found")
+
+    # Prepare student info
+    student = report_card.student
+    academic_year = report_card.academic_year
+    term = report_card.term
+
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    # Build subject data
+    subjects = []
+    for rc_subject in report_card.subjects:
+        subject = rc_subject.subject
+        subjects.append({
+            "subject": subject.name if subject else "Unknown",
+            "continuous_marks": float(rc_subject.continuous_marks) if rc_subject.continuous_marks is not None else None,
+            "exam_marks": float(rc_subject.exam_marks) if rc_subject.exam_marks is not None else None,
+            "total_marks": float(rc_subject.total_marks) if rc_subject.total_marks is not None else None,
+            "grade": rc_subject.grade,
+            "grade_points": float(rc_subject.grade_points) if rc_subject.grade_points is not None else None,
+            "competency_level": rc_subject.competency_level,
+            "subject_teacher_comment": rc_subject.subject_teacher_comment,
+        })
+
+    # Generate PDF
+    pdf_buffer = build_report_card_pdf(
+        school_name=tenant.name,
+        academic_year=academic_year.name if academic_year else "N/A",
+        term=term.name if term else "N/A",
+        student_name=f"{student.first_name} {student.last_name}",
+        admission_number=student.admission_number,
+        class_name=student.class_.name if student.class_ else "N/A",
+        stream=student.class_.stream if student.class_ else None,
+        date_of_birth=student.date_of_birth.strftime("%d %b %Y") if student.date_of_birth else "N/A",
+        gender=student.gender.value if student.gender else "N/A",
+        subjects=subjects,
+        mean_grade=report_card.mean_grade,
+        mean_points=report_card.mean_points,
+        class_rank=report_card.class_rank,
+        stream_rank=report_card.stream_rank,
+        total_students_in_class=report_card.total_students_in_class,
+        total_students_in_stream=report_card.total_students_in_stream,
+        class_teacher_comment=report_card.class_teacher_comment,
+        headteacher_comment=report_card.headteacher_comment,
+        next_term_begins=report_card.next_term_begins.strftime("%d %b %Y") if report_card.next_term_begins else None,
+        school_reopens=report_card.school_reopens.strftime("%d %b %Y") if report_card.school_reopens else None,
+        verification_token=report_card.verification_token,
+        generated_at=report_card.generated_at,
+    )
+
+    # Prepare filename
+    safe_student_name = f"{student.first_name}_{student.last_name}".replace(" ", "_")
+    filename = f"report_card_{safe_student_name}_{student.admission_number}_{report_card_id}.pdf"
+
+    # Return streaming response
+    pdf_buffer.seek(0)
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )

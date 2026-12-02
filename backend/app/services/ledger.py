@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ledger_entry import LedgerEntry, LedgerEntryType, LedgerEntrySource
 from app.models.invoice import Invoice, InvoiceStatus
 from app.models.student import Student
+from app.models.tenant import Tenant
+from app.models.user import User
 from app.services.audit import log_audit
 from app.services.base import TenantScopedService
 from app.schemas.ledger_entry import StudentBalanceResponse
@@ -337,6 +339,27 @@ class LedgerService(TenantScopedService[LedgerEntry]):
         ).order_by(LedgerEntry.created_at.asc())
         result = await db.execute(stmt)
         return list(result.scalars().all())
+
+    async def get_entry_with_details(
+        self,
+        db: AsyncSession,
+        tenant_id: UUID,
+        entry_id: UUID,
+    ) -> LedgerEntry | None:
+        """Get a single ledger entry with student, invoice, and tenant details."""
+        from sqlalchemy.orm import selectinload
+
+        stmt = (
+            select(LedgerEntry)
+            .options(
+                selectinload(LedgerEntry.student).selectinload(Student.class_),
+                selectinload(LedgerEntry.invoice),
+                selectinload(LedgerEntry.tenant),
+            )
+            .where(LedgerEntry.tenant_id == tenant_id, LedgerEntry.id == entry_id)
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def _update_invoice_status(
         self,
