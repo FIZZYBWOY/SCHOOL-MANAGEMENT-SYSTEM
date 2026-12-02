@@ -29,7 +29,14 @@ class Class(Base):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     level_category: Mapped[LevelCategory] = mapped_column(
-        Enum(LevelCategory, name="level_category_enum", native_enum=False), nullable=False, index=True
+        Enum(
+            LevelCategory,
+            name="level_category_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        index=True,
     )
     stream: Mapped[str | None] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

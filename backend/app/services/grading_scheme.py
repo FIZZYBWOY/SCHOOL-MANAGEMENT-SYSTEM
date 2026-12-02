@@ -81,77 +81,69 @@ class GradingSchemeService(TenantScopedService[GradingScheme]):
         return scheme
 
     async def create_default_schemes(self, db: AsyncSession, tenant_id: UUID) -> list[GradingScheme]:
-        """Create default grading schemes for a new tenant"""
+        """Create default grading schemes for a new tenant (idempotent)"""
+        default_schemes = [
+            {
+                "name": "UNEB CBC Competency Descriptors",
+                "scheme_type": GradingSchemeType.UNEB_CBC,
+                "level_category": LevelCategory.CBC,
+                "rules": GradingScheme.default_uneb_cbc_rules(),
+                "is_default": True,
+                "is_active": True,
+            },
+            {
+                "name": "UNEB CBC Competency Descriptors (Primary)",
+                "scheme_type": GradingSchemeType.UNEB_CBC,
+                "level_category": LevelCategory.PRIMARY,
+                "rules": GradingScheme.default_uneb_cbc_rules(),
+                "is_default": True,
+                "is_active": True,
+            },
+            {
+                "name": "UNEB O-Level Grading",
+                "scheme_type": GradingSchemeType.UNEB_O_LEVEL,
+                "level_category": LevelCategory.O_LEVEL,
+                "rules": GradingScheme.default_uneb_o_level_rules(),
+                "is_default": True,
+                "is_active": True,
+            },
+            {
+                "name": "UNEB A-Level Grading",
+                "scheme_type": GradingSchemeType.UNEB_A_LEVEL,
+                "level_category": LevelCategory.A_LEVEL,
+                "rules": GradingScheme.default_uneb_a_level_rules(),
+                "is_default": True,
+                "is_active": True,
+            },
+            {
+                "name": "Custom Percentage Grading",
+                "scheme_type": GradingSchemeType.CUSTOM_PERCENTAGE,
+                "level_category": LevelCategory.O_LEVEL,
+                "rules": GradingScheme.default_custom_percentage_rules(),
+                "is_default": False,
+                "is_active": True,
+            },
+        ]
+
         created = []
+        for scheme_data in default_schemes:
+            # Check if scheme with same name and level_category exists
+            stmt = select(GradingScheme).where(
+                GradingScheme.tenant_id == tenant_id,
+                GradingScheme.name == scheme_data["name"],
+                GradingScheme.level_category == scheme_data["level_category"],
+            )
+            result = await db.execute(stmt)
+            existing = result.scalar_one_or_none()
+            if not existing:
+                scheme = GradingScheme(tenant_id=tenant_id, **scheme_data)
+                db.add(scheme)
+                created.append(scheme)
 
-        # UNEB CBC for CBC level
-        cbc_scheme = GradingScheme(
-            tenant_id=tenant_id,
-            name="UNEB CBC Competency Descriptors",
-            scheme_type=GradingSchemeType.UNEB_CBC,
-            level_category=LevelCategory.CBC,
-            rules=GradingScheme.default_uneb_cbc_rules(),
-            is_default=True,
-            is_active=True,
-        )
-        db.add(cbc_scheme)
-        created.append(cbc_scheme)
-
-        # UNEB CBC for Primary level (same descriptors)
-        primary_scheme = GradingScheme(
-            tenant_id=tenant_id,
-            name="UNEB CBC Competency Descriptors (Primary)",
-            scheme_type=GradingSchemeType.UNEB_CBC,
-            level_category=LevelCategory.PRIMARY,
-            rules=GradingScheme.default_uneb_cbc_rules(),
-            is_default=True,
-            is_active=True,
-        )
-        db.add(primary_scheme)
-        created.append(primary_scheme)
-
-        # UNEB O-Level
-        o_level_scheme = GradingScheme(
-            tenant_id=tenant_id,
-            name="UNEB O-Level Grading",
-            scheme_type=GradingSchemeType.UNEB_O_LEVEL,
-            level_category=LevelCategory.O_LEVEL,
-            rules=GradingScheme.default_uneb_o_level_rules(),
-            is_default=True,
-            is_active=True,
-        )
-        db.add(o_level_scheme)
-        created.append(o_level_scheme)
-
-        # UNEB A-Level
-        a_level_scheme = GradingScheme(
-            tenant_id=tenant_id,
-            name="UNEB A-Level Grading",
-            scheme_type=GradingSchemeType.UNEB_A_LEVEL,
-            level_category=LevelCategory.A_LEVEL,
-            rules=GradingScheme.default_uneb_a_level_rules(),
-            is_default=True,
-            is_active=True,
-        )
-        db.add(a_level_scheme)
-        created.append(a_level_scheme)
-
-        # Custom Percentage (fallback)
-        custom_scheme = GradingScheme(
-            tenant_id=tenant_id,
-            name="Custom Percentage Grading",
-            scheme_type=GradingSchemeType.CUSTOM_PERCENTAGE,
-            level_category=LevelCategory.O_LEVEL,  # Default to O-Level
-            rules=GradingScheme.default_custom_percentage_rules(),
-            is_default=False,
-            is_active=True,
-        )
-        db.add(custom_scheme)
-        created.append(custom_scheme)
-
-        await db.flush()
-        for s in created:
-            await db.refresh(s)
+        if created:
+            await db.flush()
+            for s in created:
+                await db.refresh(s)
 
         return created
 

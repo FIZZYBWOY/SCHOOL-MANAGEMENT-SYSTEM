@@ -46,12 +46,22 @@ class NotificationTemplate(Base):
         index=True,
     )
     event_type: Mapped[NotificationEventType] = mapped_column(
-        Enum(NotificationEventType, name="notification_event_type_enum", native_enum=False),
+        Enum(
+            NotificationEventType,
+            name="notification_event_type_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
     channel: Mapped[NotificationChannel] = mapped_column(
-        Enum(NotificationChannel, name="notification_channel_enum", native_enum=False),
+        Enum(
+            NotificationChannel,
+            name="notification_channel_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         default=NotificationChannel.SMS,
     )
@@ -118,25 +128,45 @@ class NotificationLog(Base):
     )
     recipient_phone: Mapped[str] = mapped_column(String(30), nullable=False)
     event_type: Mapped[NotificationEventType] = mapped_column(
-        Enum(NotificationEventType, name="notification_event_type_enum", native_enum=False),
+        Enum(
+            NotificationEventType,
+            name="notification_event_type_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
     channel: Mapped[NotificationChannel] = mapped_column(
-        Enum(NotificationChannel, name="notification_channel_enum", native_enum=False),
+        Enum(
+            NotificationChannel,
+            name="notification_channel_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         default=NotificationChannel.SMS,
     )
     message_body: Mapped[str] = mapped_column(Text, nullable=False)
     provider: Mapped[NotificationProvider] = mapped_column(
-        Enum(NotificationProvider, name="notification_provider_enum", native_enum=False),
+        Enum(
+            NotificationProvider,
+            name="notification_provider_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         default=NotificationProvider.MOCK,
     )
     provider_message_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[NotificationStatus] = mapped_column(
-        Enum(NotificationStatus, name="notification_status_enum", native_enum=False),
+        Enum(
+            NotificationStatus,
+            name="notification_status_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         default=NotificationStatus.QUEUED,
         index=True,

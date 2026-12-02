@@ -20,7 +20,12 @@ class Subject(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     code: Mapped[str] = mapped_column(String(20), nullable=False)
     level_category: Mapped[LevelCategory] = mapped_column(
-        Enum(LevelCategory, name="level_category_enum", native_enum=False),
+        Enum(
+            LevelCategory,
+            name="level_category_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )

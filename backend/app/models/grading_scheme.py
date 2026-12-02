@@ -28,12 +28,22 @@ class GradingScheme(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     scheme_type: Mapped[GradingSchemeType] = mapped_column(
-        Enum(GradingSchemeType, name="grading_scheme_type_enum", native_enum=False),
+        Enum(
+            GradingSchemeType,
+            name="grading_scheme_type_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
     level_category: Mapped[LevelCategory] = mapped_column(
-        Enum(LevelCategory, name="level_category_enum", native_enum=False),
+        Enum(
+            LevelCategory,
+            name="level_category_enum",
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
         nullable=False,
         index=True,
     )
