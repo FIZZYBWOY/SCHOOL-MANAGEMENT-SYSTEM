@@ -21,6 +21,7 @@ from app.services.notification import (
 )
 from app.services.payment_webhook import PaymentWebhookService
 from app.services.report_card import ReportCardService, ReportCardSubjectService
+from app.services.pdf_export import build_report_card_pdf, build_payment_receipt_pdf
 from app.services.student import StudentService
 from app.services.subject import SubjectService
 from app.services.term import TermService
@@ -52,4 +53,6 @@ __all__ = [
     "AirtelSMSProvider",
     "SMSDeliveryResult",
     "get_sms_provider",
+    "build_report_card_pdf",
+    "build_payment_receipt_pdf",
 ]

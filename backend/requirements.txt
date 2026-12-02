@@ -29,3 +29,6 @@ faker==40.63.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
 email-validator==2.4.0
+
+# PDF Generation
+reportlab==5.1.3
