@@ -15,6 +15,7 @@ from app.api.v1.endpoints import (
     invoice,
     ledger,
     mark,
+    notification,
     payment_webhook,
     report_card,
     student,
@@ -70,6 +71,7 @@ app.include_router(grading_scheme.router, prefix=api_prefix, tags=["grading-sche
 app.include_router(assessment.router, prefix=api_prefix, tags=["assessments"])
 app.include_router(mark.router, prefix=api_prefix, tags=["marks"])
 app.include_router(report_card.router, prefix=api_prefix, tags=["report-cards"])
+app.include_router(notification.router, prefix=api_prefix, tags=["notifications"])
 
 
 @app.get("/")
