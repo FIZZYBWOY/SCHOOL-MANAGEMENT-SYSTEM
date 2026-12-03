@@ -85,6 +85,7 @@ class Student(Base):
     ledger_entries: Mapped[list["LedgerEntry"]] = relationship("LedgerEntry", back_populates="student")
     marks: Mapped[list["Mark"]] = relationship("Mark", back_populates="student")
     report_cards: Mapped[list["ReportCard"]] = relationship("ReportCard", back_populates="student")
+    attendance_records: Mapped[list["Attendance"]] = relationship("Attendance", back_populates="student")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "admission_number", name="uq_students_tenant_admission"),

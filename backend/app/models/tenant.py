@@ -44,6 +44,8 @@ class Tenant(Base):
         "NotificationLog", back_populates="tenant"
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship("AuditLog", back_populates="tenant")
+    sync_mutations: Mapped[list["SyncMutation"]] = relationship("SyncMutation", back_populates="tenant")
+    attendance_records: Mapped[list["Attendance"]] = relationship("Attendance", back_populates="tenant")
 
     __table_args__ = (
         UniqueConstraint("slug", name="uq_tenants_slug"),

@@ -35,6 +35,8 @@ class User(Base):
 
     tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="users")
     role: Mapped["Role"] = relationship("Role", back_populates="users", lazy="selectin")
+    sync_mutations: Mapped[list["SyncMutation"]] = relationship("SyncMutation", back_populates="user")
+    attendance_recorded: Mapped[list["Attendance"]] = relationship("Attendance", back_populates="recorded_by")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),

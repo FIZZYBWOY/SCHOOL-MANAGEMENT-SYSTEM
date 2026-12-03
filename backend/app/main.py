@@ -20,6 +20,7 @@ from app.api.v1.endpoints import (
     report_card,
     student,
     subject,
+    sync,
     term,
 )
 from app.core.config import settings
@@ -72,6 +73,7 @@ app.include_router(assessment.router, prefix=api_prefix, tags=["assessments"])
 app.include_router(mark.router, prefix=api_prefix, tags=["marks"])
 app.include_router(report_card.router, prefix=api_prefix, tags=["report-cards"])
 app.include_router(notification.router, prefix=api_prefix, tags=["notifications"])
+app.include_router(sync.router, prefix=api_prefix, tags=["sync"])
 
 
 @app.get("/")

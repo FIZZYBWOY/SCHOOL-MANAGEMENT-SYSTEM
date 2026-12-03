@@ -47,6 +47,7 @@ class Class(Base):
     students: Mapped[list["Student"]] = relationship("Student", back_populates="class_")
     fee_structures: Mapped[list["FeeStructure"]] = relationship("FeeStructure", back_populates="class_")
     assessments: Mapped[list["Assessment"]] = relationship("Assessment", back_populates="class_")
+    attendance_records: Mapped[list["Attendance"]] = relationship("Attendance", back_populates="class_")
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", "stream", name="uq_classes_tenant_name_stream"),

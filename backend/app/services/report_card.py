@@ -83,7 +83,7 @@ class ReportCardService(TenantScopedService[ReportCard]):
         stmt = (
             select(ReportCard)
             .options(
-                joinedload(ReportCard.student),
+                joinedload(ReportCard.student).joinedload(Student.class_),
                 joinedload(ReportCard.academic_year),
                 joinedload(ReportCard.term),
                 joinedload(ReportCard.grading_scheme),

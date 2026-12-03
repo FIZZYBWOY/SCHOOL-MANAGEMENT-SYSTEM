@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Management System</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Login Screen -->
+  <section id="login-screen" class="screen active" role="main" aria-label="Login">
+    <div class="login-container">
+      <div class="login-card">
+        <header class="login-header">
+          <div class="logo" aria-hidden="true">SMS</div>
+          <h1>School Management System</h1>
+          <p class="subtitle">Sign in to your account</p>
+        </header>
+
+        <form id="login-form" class="login-form" novalidate>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              required
+              placeholder="director@kinaawa.ac.ug"
+              aria-describedby="email-hint"
+            >
+            <span id="email-hint" class="hint" aria-live="polite"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                autocomplete="current-password"
+                required
+                placeholder="••••••••"
+                aria-describedby="password-hint"
+              >
+              <button
+                type="button"
+                id="toggle-password"
+                class="toggle-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="icon-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+            <span id="password-hint" class="hint" aria-live="polite"></span>
+          </div>
+
+          <div id="login-error" class="alert alert-error" role="alert" aria-live="assertive" style="display:none"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+            <span class="btn-text">Sign In</span>
+            <span class="btn-loading" style="display:none" aria-hidden="true">
+              <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
+                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
+              </svg>
+              Signing in...
+            </span>
+          </button>
+        </form>
+
+        <details class="demo-accounts" id="demo-accounts">
+          <summary>Demo Accounts (click to fill)</summary>
+          <div class="demo-list">
+            <button type="button" class="demo-btn" data-email="director@kinaawa.ac.ug" data-role="Director">
+              <span class="demo-role">Director</span>
+              <span class="demo-email">director@kinaawa.ac.ug</span>
+            </button>
+            <button type="button" class="demo-btn" data-email="headteacher@kinaawa.ac.ug" data-role="Headteacher">
+              <span class="demo-role">Headteacher</span>
+              <span class="demo-email">headteacher@kinaawa.ac.ug</span>
+            </button>
+            <button type="button" class="demo-btn" data-email="bursar@kinaawa.ac.ug" data-role="Bursar">
+              <span class="demo-role">Bursar</span>
+              <span class="demo-email">bursar@kinaawa.ac.ug</span>
+            </button>
+            <button type="button" class="demo-btn" data-email="teacher@kinaawa.ac.ug" data-role="Teacher">
+              <span class="demo-role">Teacher</span>
+              <span class="demo-email">teacher@kinaawa.ac.ug</span>
+            </button>
+          </div>
+          <p class="demo-note">Password for all: <code>DemoPass123!</code></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- App Shell (hidden until authenticated) -->
+  <section id="app-shell" class="screen" role="main" aria-label="Application" hidden>
+    <!-- Mobile sidebar overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
+      <div class="sidebar-header">
+        <div class="tenant-badge" id="tenant-badge" aria-live="polite">
+          <span class="tenant-icon" aria-hidden="true">🏫</span>
+          <span class="tenant-name">Loading...</span>
+        </div>
+        <button
+          id="sidebar-close"
+          class="sidebar-close"
+          aria-label="Close navigation"
+          aria-expanded="false"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="Navigation sections">
+        <!-- Navigation items will be rendered here by JS -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info" id="user-info">
+          <div class="user-avatar" aria-hidden="true" id="user-avatar">U</div>
+          <div class="user-details">
+            <span class="user-name" id="user-name">Loading...</span>
+            <span class="user-role" id="user-role">Loading...</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-secondary btn-block sidebar-logout">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Bar -->
+      <header class="topbar" role="banner">
+        <div class="topbar-left">
+          <button
+            id="sidebar-toggle"
+            class="sidebar-toggle"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            aria-controls="sidebar"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 12h18M3 6h18M3 18h18"/>
+            </svg>
+          </button>
+          <h1 class="topbar-title" id="topbar-title">Dashboard</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div class="user-menu" id="user-menu">
+            <button
+              id="user-menu-toggle"
+              class="user-menu-toggle"
+              aria-label="User menu"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >
+              <div class="user-menu-avatar" id="user-menu-avatar" aria-hidden="true">U</div>
+              <span class="user-menu-name" id="user-menu-name">User</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            <div class="user-menu-dropdown" id="user-menu-dropdown" role="menu" aria-hidden="true">
+              <div class="dropdown-header">
+                <span class="dropdown-name" id="dropdown-name">User</span>
+                <span class="dropdown-role" id="dropdown-role">Role</span>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" id="dropdown-logout" role="menuitem">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/>
+                </svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main id="page-content" class="page-content" role="main">
+        <div class="page-header">
+          <h2 id="page-title">Dashboard</h2>
+          <p id="page-description" class="page-description">Welcome to the School Management System</p>
+        </div>
+        <div id="page-body" class="page-body">
+          <!-- Page-specific content will be rendered here -->
+          <div class="dashboard-placeholder">
+            <div class="placeholder-icon" aria-hidden="true">📊</div>
+            <h3>Dashboard</h3>
+            <p>Select a section from the navigation to get started.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="js/api.js"></script>
+  <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

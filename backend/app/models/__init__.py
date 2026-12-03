@@ -19,6 +19,7 @@ from app.models.notification import (
 from app.models.payment_webhook import PaymentWebhook, PaymentProvider, WebhookStatus
 from app.models.report_card import ReportCard, ReportCardSubject, ReportCardStatus
 from app.models.role import Role
+from app.models.sync import SyncMutation, Attendance
 from app.models.student import Student, Gender, BoardingStatus, StudentStatus
 from app.models.student_guardian import StudentGuardian
 from app.models.subject import Subject
@@ -66,4 +67,6 @@ __all__ = [
     "NotificationChannel",
     "NotificationProvider",
     "NotificationStatus",
+    "SyncMutation",
+    "Attendance",
 ]

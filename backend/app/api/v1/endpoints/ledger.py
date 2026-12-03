@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.rbac import require_bursar_or_above, require_parent_or_above
 from app.core.security import get_current_user, get_current_tenant
+from app.models.tenant import Tenant
 from app.models.user import User
 from app.models.ledger_entry import LedgerEntrySource
 from app.schemas.ledger_entry import (
@@ -35,7 +36,7 @@ async def record_payment(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_bursar_or_above),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Record a manual payment (credit) for a student. Requires bursar role or above."""
     if data.entry_type.value != "credit":
@@ -47,7 +48,7 @@ async def record_payment(
     try:
         entry = await ledger_service.record_payment(
             db=db,
-            tenant_id=tenant_id,
+            tenant_id=tenant.id,
             actor_id=current_user.id,
             student_id=data.student_id,
             amount=data.amount,
@@ -73,7 +74,7 @@ async def record_bursary(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_bursar_or_above),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Record a bursary/discount (credit) for a student. Requires bursar role or above."""
     if data.entry_type.value != "credit":
@@ -85,7 +86,7 @@ async def record_bursary(
     try:
         entry = await ledger_service.record_bursary(
             db=db,
-            tenant_id=tenant_id,
+            tenant_id=tenant.id,
             actor_id=current_user.id,
             student_id=data.student_id,
             amount=data.amount,
@@ -111,7 +112,7 @@ async def record_adjustment(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_bursar_or_above),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Record a manual adjustment (debit or credit) for a student. Requires bursar role or above."""
     if data.source.value != "adjustment":
@@ -121,7 +122,7 @@ async def record_adjustment(
     try:
         entry = await ledger_service.record_adjustment(
             db=db,
-            tenant_id=tenant_id,
+            tenant_id=tenant.id,
             actor_id=current_user.id,
             student_id=data.student_id,
             amount=data.amount,
@@ -149,7 +150,7 @@ async def record_reversal(
     request: Request = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_bursar_or_above),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Record a reversal for a previous ledger entry. Requires bursar role or above."""
     if data.source.value != "reversal":
@@ -159,7 +160,7 @@ async def record_reversal(
     try:
         entry = await ledger_service.record_reversal(
             db=db,
-            tenant_id=tenant_id,
+            tenant_id=tenant.id,
             actor_id=current_user.id,
             student_id=data.student_id,
             amount=data.amount,
@@ -184,11 +185,11 @@ async def get_student_balance(
     student_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Get computed fee balance for a student (debits - credits)."""
     try:
-        balance = await ledger_service.get_student_balance(db, tenant_id, student_id)
+        balance = await ledger_service.get_student_balance(db, tenant.id, student_id)
         return balance
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -205,7 +206,7 @@ async def get_student_ledger(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Get ledger entries for a student."""
     from app.models.student import Student
@@ -215,13 +216,13 @@ async def get_student_ledger(
     student_result = await db.execute(
         select(Student).where(
             Student.id == student_id,
-            Student.tenant_id == tenant_id,
+            Student.tenant_id == tenant.id,
         )
     )
     if not student_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Student not found in this tenant")
 
-    entries = await ledger_service.get_student_ledger(db, tenant_id, student_id, limit, offset)
+    entries = await ledger_service.get_student_ledger(db, tenant.id, student_id, limit, offset)
     return entries
 
 
@@ -234,10 +235,10 @@ async def get_invoice_ledger(
     invoice_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """Get ledger entries for an invoice."""
-    entries = await ledger_service.get_invoice_ledger(db, tenant_id, invoice_id)
+    entries = await ledger_service.get_invoice_ledger(db, tenant.id, invoice_id)
     return entries
 
 
@@ -250,7 +251,7 @@ async def download_payment_receipt_pdf(
     entry_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_parent_or_above),
-    tenant_id: UUID = Depends(get_current_tenant),
+    tenant: Tenant = Depends(get_current_tenant),
 ):
     """
     Download a payment receipt as a PDF file.
@@ -259,7 +260,7 @@ async def download_payment_receipt_pdf(
     Returns the PDF inline for viewing in browser.
     """
     # Get ledger entry with details
-    entry = await ledger_service.get_entry_with_details(db, tenant_id, entry_id)
+    entry = await ledger_service.get_entry_with_details(db, tenant.id, entry_id)
     if not entry:
         raise HTTPException(status_code=404, detail="Ledger entry not found")
 
@@ -276,7 +277,7 @@ async def download_payment_receipt_pdf(
 
     # Calculate balance before/after this payment
     # We need to compute balance before this specific payment
-    balance_response = await ledger_service.get_student_balance(db, tenant_id, student.id)
+    balance_response = await ledger_service.get_student_balance(db, tenant.id, student.id)
     balance_after = balance_response.balance
 
     # Balance before = balance after + amount (since payment is a credit reducing the balance)
@@ -288,7 +289,7 @@ async def download_payment_receipt_pdf(
 
     # Generate PDF
     pdf_buffer = build_payment_receipt_pdf(
-        school_name=entry.tenant.name if entry.tenant else "School",
+        school_name=tenant.name,
         receipt_number=f"RCT-{entry.reference_id}",
         receipt_date=entry.created_at,
         student_name=f"{student.first_name} {student.last_name}",

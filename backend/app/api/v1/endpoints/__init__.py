@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     report_card,
     student,
     subject,
+    sync,
     term,
 )
 
@@ -34,4 +35,5 @@ __all__ = [
     "assessment",
     "mark",
     "report_card",
+    "sync",
 ]

@@ -263,7 +263,7 @@ def build_report_card_pdf(
                 f"{subj['grade_points']:.2f}" if subj.get("grade_points") is not None else "—",
                 table_cell_style,
             ),
-            Paragraph(subj.get("competency_level", "—"), table_cell_style),
+            Paragraph(subj.get("competency_level") or "—", table_cell_style),
         ])
 
     # Calculate column widths for A4 landscape-like layout within portrait
