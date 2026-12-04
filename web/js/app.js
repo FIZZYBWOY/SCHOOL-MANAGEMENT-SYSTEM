@@ -6,7 +6,7 @@
 import { api, ApiError } from './api.js';
 import { isAcademicsSection, renderAcademics } from './academics.js';
 import { isBillingSection, renderBilling } from './billing.js';
-import { isDirectorSmsSection, renderDirectorSms } from './director_sms.js';
+import { initGlobalSyncBadge, isDirectorSmsSection, renderDirectorSms } from './director_sms.js';
 import { isStudentsSection, renderStudents } from './students.js';
 import {
   getSession,
@@ -412,6 +412,7 @@ function enterApp(user) {
   renderNavigation(user.role);
   showScreen('app');
   startHealthPolling();
+  initGlobalSyncBadge();
 
   const firstItem = (NAV[user.role] || FALLBACK_NAV)[0]?.items[0];
   if (firstItem) {

@@ -1741,3 +1741,45 @@ body {
   color: var(--color-text-muted);
   border-color: var(--color-border);
 }
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: default;
+  white-space: nowrap;
+}
+
+.sync-badge::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sync-badge.idle {
+  color: var(--color-success);
+  border-color: transparent;
+  background: var(--color-success-bg);
+}
+
+.sync-badge.pending {
+  color: var(--color-warning);
+  border-color: transparent;
+  background: var(--color-warning-bg);
+  cursor: pointer;
+}
+
+.sync-badge.offline {
+  color: var(--color-danger);
+  border-color: transparent;
+  background: var(--color-danger-bg);
+}

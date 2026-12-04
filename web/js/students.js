@@ -13,6 +13,7 @@
 
 import { api, ApiError } from './api.js';
 import { getRole } from './auth.js';
+import { enqueueSyncMutation, isOfflineFailure } from './director_sms.js';
 
 const DIRECTORY_ROLES = ['super_admin', 'director', 'headteacher', 'teacher'];
 const MANAGE_ROLES = ['super_admin', 'director', 'headteacher'];
@@ -952,7 +953,27 @@ async function saveAttendance() {
     // Refresh records so re-saves update rather than duplicate.
     await loadAttendance();
   } catch (err) {
-    showToast(errorMessage(err, 'Failed to save attendance.'), 'error');
+    if (isOfflineFailure(err)) {
+      // Offline / network down: queue each record for /sync/push later.
+      for (const a of attendances) {
+        enqueueSyncMutation({
+          entity_type: 'attendance',
+          operation: 'create',
+          payload: {
+            student_id: a.student_id,
+            class_id: a.class_id,
+            date: a.date,
+            status: a.status,
+          },
+        });
+      }
+      showToast(
+        `Offline — attendance for ${attendances.length} student(s) saved to the sync queue and will upload when you're back online.`,
+        'info',
+      );
+    } else {
+      showToast(errorMessage(err, 'Failed to save attendance.'), 'error');
+    }
   } finally {
     attState.saving = false;
     if (saveBtn) {

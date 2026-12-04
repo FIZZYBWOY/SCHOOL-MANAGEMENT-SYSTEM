@@ -16,6 +16,7 @@
 
 import { api, apiBlob, ApiError } from './api.js';
 import { getRole } from './auth.js';
+import { enqueueSyncMutation, isOfflineFailure } from './director_sms.js';
 
 const ACADEMIC_ROLES = ['super_admin', 'director', 'headteacher', 'teacher'];
 
@@ -519,6 +520,10 @@ function renderMarksView(container) {
       invalid[0].focus();
       return;
     }
+    if (!entries.length) {
+      showToast('No mark changes to save.', 'info');
+      return;
+    }
 
     marksState.saving = true;
     saveBtn.disabled = true;
@@ -539,7 +544,29 @@ function renderMarksView(container) {
         entries.map((e) => [e.student_id, e.marks_obtained]),
       );
     } catch (err) {
-      showToast(errorMessage(err, 'Failed to save marks.'), 'error');
+      if (isOfflineFailure(err)) {
+        // Offline / network down: queue each mark for /sync/push later.
+        for (const e of entries) {
+          enqueueSyncMutation({
+            entity_type: 'mark',
+            operation: 'create',
+            payload: {
+              student_id: e.student_id,
+              assessment_id: marksState.assessmentId,
+              marks_obtained: e.marks_obtained,
+            },
+          });
+        }
+        marksState.marksByStudent = new Map(
+          entries.map((e) => [e.student_id, e.marks_obtained]),
+        );
+        showToast(
+          `Offline — ${entries.length} mark(s) saved to the sync queue and will upload when you're back online.`,
+          'info',
+        );
+      } else {
+        showToast(errorMessage(err, 'Failed to save marks.'), 'error');
+      }
     } finally {
       marksState.saving = false;
       saveBtn.disabled = false;

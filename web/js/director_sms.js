@@ -137,6 +137,19 @@ function saveSyncQueue(items) {
   } catch {
     /* storage unavailable */
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sms-sync-queue-changed'));
+  }
+}
+
+/**
+ * True when a request failed because the device is offline or the network
+ * is unreachable — as opposed to an HTTP error (400/403/422/500) which
+ * should NOT be queued for later sync.
+ */
+export function isOfflineFailure(err) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  return err instanceof ApiError && err.status === 0;
 }
 
 /** Enqueue an offline mutation for later /sync/push flush. */
@@ -200,11 +213,17 @@ function syncPanelHtml() {
     </div>`;
 }
 
-async function flushSyncQueue() {
+/**
+ * Flush the localStorage sync queue to POST /sync/push.
+ * Returns { synced, failed, remaining } — safe to call from anywhere
+ * (e.g. the global 'online' auto-flush); DOM panel updates are skipped
+ * when the sync panel isn't on screen.
+ */
+export async function flushSyncQueue({ silent = false } = {}) {
   const queue = loadSyncQueue();
   if (!queue.length) {
-    showToast('Sync queue is empty.', 'info');
-    return;
+    if (!silent) showToast('Sync queue is empty.', 'info');
+    return { synced: 0, failed: 0, remaining: 0 };
   }
   const btn = document.getElementById('sync-now');
   const resultEl = document.getElementById('sync-result');
@@ -241,11 +260,13 @@ async function flushSyncQueue() {
         : `Sync complete: ${synced} mutation(s) synced.`,
       failedIds.size ? 'error' : 'success',
     );
+    return { synced, failed: failedIds.size, remaining: remaining.length };
   } catch (err) {
     if (resultEl) {
       resultEl.innerHTML = `<span class="amount-due">${escapeHtml(errorMessage(err, 'Sync failed — mutations remain queued.'))}</span>`;
     }
     showToast(errorMessage(err, 'Sync failed.'), 'error');
+    return { synced: 0, failed: queue.length, remaining: queue.length };
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -731,6 +752,75 @@ function renderSmsView(container) {
   renderSyncPanel(container);
   bindConnectivity(container);
   loadSmsData();
+}
+
+/* ------------------------------------------------------------------ */
+/* Global sync badge & auto-flush (all roles)                          */
+/* ------------------------------------------------------------------ */
+
+let syncBadgeBound = false;
+let syncFlushInFlight = false;
+
+function updateSyncBadge() {
+  let badge = document.getElementById('sync-status-badge');
+  if (!badge) {
+    const topbarRight = document.querySelector('.topbar-right');
+    if (!topbarRight) return;
+    badge = document.createElement('button');
+    badge.type = 'button';
+    badge.id = 'sync-status-badge';
+    badge.className = 'sync-badge';
+    badge.addEventListener('click', () => {
+      if (loadSyncQueue().length) flushSyncQueue();
+    });
+    topbarRight.prepend(badge);
+  }
+
+  const pending = loadSyncQueue().length;
+  const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+  if (!online) {
+    badge.className = 'sync-badge offline';
+    badge.textContent = pending ? `Offline · ${pending} queued` : 'Offline';
+    badge.title = pending ? 'Reconnect to sync queued changes' : 'No internet connection';
+  } else if (pending) {
+    badge.className = 'sync-badge pending';
+    badge.textContent = `${pending} queued`;
+    badge.title = 'Click to sync now';
+  } else {
+    badge.className = 'sync-badge idle';
+    badge.textContent = 'Synced';
+    badge.title = 'All changes synced';
+  }
+}
+
+async function autoFlushOnOnline() {
+  updateSyncBadge();
+  if (syncFlushInFlight || !loadSyncQueue().length) return;
+  syncFlushInFlight = true;
+  try {
+    await flushSyncQueue({ silent: true });
+  } finally {
+    syncFlushInFlight = false;
+    updateSyncBadge();
+  }
+}
+
+/**
+ * Install the global top-bar sync badge and wire automatic queue flushing
+ * when the browser regains connectivity. Safe to call on every login —
+ * listeners are bound once.
+ */
+export function initGlobalSyncBadge() {
+  if (syncBadgeBound) {
+    updateSyncBadge();
+    return;
+  }
+  syncBadgeBound = true;
+  updateSyncBadge();
+  window.addEventListener('sms-sync-queue-changed', updateSyncBadge);
+  window.addEventListener('online', autoFlushOnOnline);
+  window.addEventListener('offline', updateSyncBadge);
 }
 
 /* ------------------------------------------------------------------ */
