@@ -1,7 +1,8 @@
+import json
 from datetime import datetime
 from typing import Optional, Literal
 from uuid import UUID
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from decimal import Decimal
 
 
@@ -26,6 +27,17 @@ class SyncMutationResponse(SyncMutationBase):
     processed: bool
     result_entity_id: Optional[UUID] = None
     error_message: Optional[str] = None
+
+    @field_validator("payload", mode="before")
+    @classmethod
+    def _parse_payload(cls, v):
+        # ORM stores payload as a JSON-encoded Text column; accept both forms.
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except (ValueError, TypeError):
+                return v
+        return v
 
     class Config:
         from_attributes = True

@@ -1,6 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 from pydantic import BaseModel, Field
 from typing import Optional
+from uuid import UUID
 
 
 class AcademicYearBase(BaseModel):
@@ -21,9 +22,9 @@ class AcademicYearUpdate(BaseModel):
 
 
 class AcademicYearResponse(AcademicYearBase):
-    id: str
-    tenant_id: str
+    id: UUID
+    tenant_id: UUID
     is_current: bool
-    created_at: str
+    created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -31,6 +31,16 @@ from app.services.mark import MarkService
 logger = logging.getLogger(__name__)
 
 
+def _coerce_uuid(value) -> UUID:
+    return value if isinstance(value, UUID) else UUID(str(value))
+
+
+def _coerce_datetime(value) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
 class SyncService(TenantScopedService[SyncMutation]):
     def __init__(self):
         super().__init__(SyncMutation)
@@ -65,6 +75,23 @@ class SyncService(TenantScopedService[SyncMutation]):
             except Exception as e:
                 logger.exception("Error processing mutation %s", mutation_data.client_mutation_id)
                 failed += 1
+                # If a record already exists for this client_mutation_id (e.g. a
+                # previous attempt in this batch), return it instead of inserting
+                # a duplicate that would violate the unique constraint.
+                try:
+                    existing = (
+                        await db.execute(
+                            select(SyncMutation).where(
+                                SyncMutation.tenant_id == tenant_id,
+                                SyncMutation.client_mutation_id == mutation_data.client_mutation_id,
+                            )
+                        )
+                    ).scalar_one_or_none()
+                except Exception:
+                    existing = None
+                if existing is not None:
+                    results.append(SyncMutationResponse.model_validate(existing))
+                    continue
                 # Create a failed mutation record
                 sync_mutation = SyncMutation(
                     tenant_id=tenant_id,
@@ -149,39 +176,41 @@ class SyncService(TenantScopedService[SyncMutation]):
         await db.flush()
 
         try:
-            if mutation_data.operation == "delete":
-                # Soft delete not implemented for marks - log and mark as failed
-                sync_mutation.processed = False
-                sync_mutation.error_message = "Delete operation not supported for marks"
-            else:
-                # Convert payload to MarkEntryRequest
-                mark_data = MarkEntryRequest(
-                    student_id=payload["student_id"],
-                    assessment_id=payload.get("assessment_id"),
-                    marks_obtained=Decimal(str(payload["marks_obtained"])) if payload.get("marks_obtained") is not None else None,
-                    grade=payload.get("grade"),
-                    grade_points=Decimal(str(payload["grade_points"])) if payload.get("grade_points") is not None else None,
-                    competency_level=payload.get("competency_level"),
-                    teacher_comment=payload.get("teacher_comment"),
-                    client_mutation_id=client_mutation_id,
-                    client_timestamp=client_timestamp,
-                )
+            async with db.begin_nested():
+                if mutation_data.operation == "delete":
+                    # Soft delete not implemented for marks - log and mark as failed
+                    sync_mutation.processed = False
+                    sync_mutation.error_message = "Delete operation not supported for marks"
+                else:
+                    # Convert payload to MarkEntryRequest
+                    mark_data = MarkEntryRequest(
+                        student_id=_coerce_uuid(payload["student_id"]),
+                        assessment_id=_coerce_uuid(payload["assessment_id"]) if payload.get("assessment_id") else None,
+                        marks_obtained=Decimal(str(payload["marks_obtained"])) if payload.get("marks_obtained") is not None else None,
+                        grade=payload.get("grade"),
+                        grade_points=Decimal(str(payload["grade_points"])) if payload.get("grade_points") is not None else None,
+                        competency_level=payload.get("competency_level"),
+                        teacher_comment=payload.get("teacher_comment"),
+                        client_mutation_id=client_mutation_id,
+                        client_timestamp=client_timestamp,
+                    )
 
-                mark = await self.mark_service.create_or_update_mark(
-                    db, tenant_id, mark_data, actor_id=user_id, ip_address=ip_address
-                )
+                    mark = await self.mark_service.create_or_update_mark(
+                        db, tenant_id, mark_data, actor_id=user_id, ip_address=ip_address
+                    )
 
-                sync_mutation.entity_id = mark.id
-                sync_mutation.result_entity_id = mark.id
-                sync_mutation.processed = True
+                    sync_mutation.entity_id = mark.id
+                    sync_mutation.result_entity_id = mark.id
+                    sync_mutation.processed = True
 
-            await db.flush()
+                await db.flush()
             await db.refresh(sync_mutation)
             return SyncMutationResponse.model_validate(sync_mutation)
 
         except Exception as e:
             sync_mutation.processed = False
             sync_mutation.error_message = str(e)
+            sync_mutation.result_entity_id = None
             await db.flush()
             await db.refresh(sync_mutation)
             return SyncMutationResponse.model_validate(sync_mutation)
@@ -215,41 +244,43 @@ class SyncService(TenantScopedService[SyncMutation]):
         await db.flush()
 
         try:
-            if mutation_data.operation == "create":
-                attendance = await self._create_attendance(
-                    db, tenant_id, user_id, payload, client_mutation_id, client_timestamp, ip_address
-                )
-                sync_mutation.entity_id = attendance.id
-                sync_mutation.result_entity_id = attendance.id
-                sync_mutation.processed = True
-
-            elif mutation_data.operation == "update":
-                attendance = await self._update_attendance(
-                    db, tenant_id, mutation_data.entity_id, payload, ip_address
-                )
-                sync_mutation.entity_id = attendance.id
-                sync_mutation.result_entity_id = attendance.id
-                sync_mutation.processed = True
-
-            elif mutation_data.operation == "delete":
-                success = await self._delete_attendance(db, tenant_id, mutation_data.entity_id, ip_address)
-                if success:
+            async with db.begin_nested():
+                if mutation_data.operation == "create":
+                    attendance = await self._create_attendance(
+                        db, tenant_id, user_id, payload, client_mutation_id, client_timestamp, ip_address
+                    )
+                    sync_mutation.entity_id = attendance.id
+                    sync_mutation.result_entity_id = attendance.id
                     sync_mutation.processed = True
+
+                elif mutation_data.operation == "update":
+                    attendance = await self._update_attendance(
+                        db, tenant_id, _coerce_uuid(mutation_data.entity_id) if mutation_data.entity_id else None, payload, ip_address
+                    )
+                    sync_mutation.entity_id = attendance.id
+                    sync_mutation.result_entity_id = attendance.id
+                    sync_mutation.processed = True
+
+                elif mutation_data.operation == "delete":
+                    success = await self._delete_attendance(db, tenant_id, _coerce_uuid(mutation_data.entity_id) if mutation_data.entity_id else None, ip_address)
+                    if success:
+                        sync_mutation.processed = True
+                    else:
+                        sync_mutation.processed = False
+                        sync_mutation.error_message = "Attendance record not found"
+
                 else:
                     sync_mutation.processed = False
-                    sync_mutation.error_message = "Attendance record not found"
+                    sync_mutation.error_message = f"Unknown operation: {mutation_data.operation}"
 
-            else:
-                sync_mutation.processed = False
-                sync_mutation.error_message = f"Unknown operation: {mutation_data.operation}"
-
-            await db.flush()
+                await db.flush()
             await db.refresh(sync_mutation)
             return SyncMutationResponse.model_validate(sync_mutation)
 
         except Exception as e:
             sync_mutation.processed = False
             sync_mutation.error_message = str(e)
+            sync_mutation.result_entity_id = None
             await db.flush()
             await db.refresh(sync_mutation)
             return SyncMutationResponse.model_validate(sync_mutation)
@@ -265,6 +296,10 @@ class SyncService(TenantScopedService[SyncMutation]):
         ip_address: Optional[str] = None,
     ) -> Attendance:
         """Create an attendance record (idempotent by client_mutation_id)."""
+        student_id = _coerce_uuid(payload["student_id"])
+        class_id = _coerce_uuid(payload["class_id"])
+        att_date = _coerce_datetime(payload["date"])
+
         # Check for existing by client_mutation_id
         if client_mutation_id:
             stmt = select(Attendance).where(
@@ -279,8 +314,8 @@ class SyncService(TenantScopedService[SyncMutation]):
         # Check for existing by student+date (unique constraint)
         stmt = select(Attendance).where(
             Attendance.tenant_id == tenant_id,
-            Attendance.student_id == payload["student_id"],
-            Attendance.date == payload["date"],
+            Attendance.student_id == student_id,
+            Attendance.date == att_date,
         )
         result = await db.execute(stmt)
         existing = result.scalar_one_or_none()
@@ -311,9 +346,9 @@ class SyncService(TenantScopedService[SyncMutation]):
         # Create new
         attendance = Attendance(
             tenant_id=tenant_id,
-            student_id=payload["student_id"],
-            class_id=payload["class_id"],
-            date=payload["date"],
+            student_id=student_id,
+            class_id=class_id,
+            date=att_date,
             status=payload["status"],
             notes=payload.get("notes"),
             recorded_by_id=user_id,

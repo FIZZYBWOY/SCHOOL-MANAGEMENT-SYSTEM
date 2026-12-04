@@ -126,6 +126,49 @@ async def get_guardian_students(
     ]
 
 
+@router.get("/student/{student_id}", response_model=list[StudentGuardianResponse])
+async def get_student_guardians(
+    student_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
+    tenant: Annotated[UUID, Depends(get_current_tenant)],
+) -> list[StudentGuardianResponse]:
+    """Get guardians linked to a student."""
+    from app.models.student import Student
+
+    student = (
+        await db.execute(
+            select(Student).where(
+                Student.id == student_id,
+                Student.tenant_id == tenant.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    result = await db.execute(
+        select(StudentGuardian, Guardian)
+        .join(Guardian, StudentGuardian.guardian_id == Guardian.id)
+        .where(
+            StudentGuardian.tenant_id == tenant.id,
+            StudentGuardian.student_id == student_id,
+        )
+    )
+    return [
+        StudentGuardianResponse(
+            id=str(sg.id),
+            tenant_id=str(sg.tenant_id),
+            student_id=str(sg.student_id),
+            guardian_id=str(sg.guardian_id),
+            is_primary_contact=sg.is_primary_contact,
+            created_at=sg.created_at.isoformat(),
+            guardian=GuardianResponse.model_validate(guardian),
+        )
+        for sg, guardian in result.all()
+    ]
+
+
 @router.patch("/{guardian_id}", response_model=GuardianResponse)
 async def update_guardian(
     request: Request,

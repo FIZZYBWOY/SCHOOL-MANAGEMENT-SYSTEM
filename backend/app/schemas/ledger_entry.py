@@ -22,9 +22,9 @@ class LedgerEntryCreate(LedgerEntryBase):
 
 
 class LedgerEntryResponse(LedgerEntryBase):
-    id: str
-    tenant_id: str
-    created_by_user_id: Optional[str] = None
+    id: UUID
+    tenant_id: UUID
+    created_by_user_id: Optional[UUID] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -32,8 +32,8 @@ class LedgerEntryResponse(LedgerEntryBase):
 
 class StudentBalanceResponse(BaseModel):
     """Student fee balance computed from ledger entries."""
-    student_id: str
-    tenant_id: str
+    student_id: UUID
+    tenant_id: UUID
     total_debits: Decimal = Field(default=0, decimal_places=2)
     total_credits: Decimal = Field(default=0, decimal_places=2)
     balance: Decimal = Field(default=0, decimal_places=2)

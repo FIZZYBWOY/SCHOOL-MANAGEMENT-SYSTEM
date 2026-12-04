@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 import uuid
@@ -49,10 +49,10 @@ class StudentUpdate(BaseModel):
 
 
 class StudentResponse(StudentBase):
-    id: str
-    tenant_id: str
+    id: uuid.UUID
+    tenant_id: uuid.UUID
     status: StudentStatus
-    created_at: str
+    created_at: datetime
     class_name: Optional[str] = None
 
     model_config = {"from_attributes": True}

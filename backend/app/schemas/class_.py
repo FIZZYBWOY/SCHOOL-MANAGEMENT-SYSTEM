@@ -1,3 +1,6 @@
+from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 from typing import Optional
 
@@ -21,8 +24,8 @@ class ClassUpdate(BaseModel):
 
 
 class ClassResponse(ClassBase):
-    id: str
-    tenant_id: str
-    created_at: str
+    id: UUID
+    tenant_id: UUID
+    created_at: datetime
 
     model_config = {"from_attributes": True}

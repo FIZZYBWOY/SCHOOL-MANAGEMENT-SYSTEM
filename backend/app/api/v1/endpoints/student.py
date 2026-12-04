@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.rbac import require_headteacher_or_above, require_teacher_or_above
@@ -21,6 +22,16 @@ from app.services.student import StudentService
 router = APIRouter(prefix="/students", tags=["students"])
 
 student_service = StudentService()
+
+
+def _with_class_name(student: Student) -> Student:
+    """Populate the transient class_name attribute for StudentResponse."""
+    cls = student.class_
+    if cls is not None:
+        student.class_name = f"{cls.name} {cls.stream}".strip() if cls.stream else cls.name
+    else:
+        student.class_name = None
+    return student
 
 
 @router.post("", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
@@ -62,7 +73,11 @@ async def list_students(
     from sqlalchemy import select
     from app.models.student import StudentStatus
 
-    query = select(Student).where(Student.tenant_id == tenant.id)
+    query = (
+        select(Student)
+        .where(Student.tenant_id == tenant.id)
+        .options(selectinload(Student.class_))
+    )
     if class_id:
         query = query.where(Student.class_id == class_id)
     if status:
@@ -86,7 +101,12 @@ async def list_students(
     students = result.scalars().all()
 
     return StudentListResponse(
-        students=[StudentResponse.model_validate(s) for s in students],
+        students=[
+            StudentResponse.model_validate(
+                _with_class_name(s)
+            )
+            for s in students
+        ],
         total=total,
         page=(skip // limit) + 1,
         page_size=limit,

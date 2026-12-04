@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.rbac import require_headteacher_or_above
+from app.core.rbac import require_headteacher_or_above, require_teacher_or_above
 from app.core.security import get_current_user, get_current_tenant
 from app.models.academic_year import AcademicYear
 from app.schemas.academic_year import (
@@ -43,7 +43,7 @@ async def create_academic_year(
 @router.get("", response_model=list[AcademicYearResponse])
 async def list_academic_years(
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -57,7 +57,7 @@ async def list_academic_years(
 async def get_academic_year(
     academic_year_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
 ) -> AcademicYearResponse:
     """Get an academic year by ID."""

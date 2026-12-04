@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 import uuid
@@ -39,9 +41,9 @@ class GuardianUpdate(BaseModel):
 
 
 class GuardianResponse(GuardianBase):
-    id: str
-    tenant_id: str
-    created_at: str
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    created_at: datetime
 
     model_config = {"from_attributes": True}
 

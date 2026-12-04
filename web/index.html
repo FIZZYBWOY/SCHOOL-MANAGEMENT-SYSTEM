@@ -3,16 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="School Management System - Login">
   <title>School Management System</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- Login Screen -->
-  <section id="login-screen" class="screen active" role="main" aria-label="Login">
+  <main id="login-screen" class="screen active" role="main" aria-label="Login">
     <div class="login-container">
       <div class="login-card">
         <header class="login-header">
-          <div class="logo" aria-hidden="true">SMS</div>
+          <div class="logo" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </div>
           <h1>School Management System</h1>
           <p class="subtitle">Sign in to your account</p>
         </header>
@@ -64,12 +72,12 @@
             <span id="password-hint" class="hint" aria-live="polite"></span>
           </div>
 
-          <div id="login-error" class="alert alert-error" role="alert" aria-live="assertive" style="display:none"></div>
+          <div id="login-error" class="alert alert-error" role="alert" aria-live="assertive" hidden></div>
 
           <button type="submit" class="btn btn-primary btn-block" id="login-btn">
             <span class="btn-text">Sign In</span>
-            <span class="btn-loading" style="display:none" aria-hidden="true">
-              <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <span class="btn-loading" hidden aria-hidden="true">
+              <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
                 <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
               </svg>
@@ -81,19 +89,19 @@
         <details class="demo-accounts" id="demo-accounts">
           <summary>Demo Accounts (click to fill)</summary>
           <div class="demo-list">
-            <button type="button" class="demo-btn" data-email="director@kinaawa.ac.ug" data-role="Director">
+            <button type="button" class="demo-btn" data-email="director@kinaawa.ac.ug" data-role="Director" data-password="DemoPass123!">
               <span class="demo-role">Director</span>
               <span class="demo-email">director@kinaawa.ac.ug</span>
             </button>
-            <button type="button" class="demo-btn" data-email="headteacher@kinaawa.ac.ug" data-role="Headteacher">
+            <button type="button" class="demo-btn" data-email="headteacher@kinaawa.ac.ug" data-role="Headteacher" data-password="DemoPass123!">
               <span class="demo-role">Headteacher</span>
               <span class="demo-email">headteacher@kinaawa.ac.ug</span>
             </button>
-            <button type="button" class="demo-btn" data-email="bursar@kinaawa.ac.ug" data-role="Bursar">
+            <button type="button" class="demo-btn" data-email="bursar@kinaawa.ac.ug" data-role="Bursar" data-password="DemoPass123!">
               <span class="demo-role">Bursar</span>
               <span class="demo-email">bursar@kinaawa.ac.ug</span>
             </button>
-            <button type="button" class="demo-btn" data-email="teacher@kinaawa.ac.ug" data-role="Teacher">
+            <button type="button" class="demo-btn" data-email="teacher@kinaawa.ac.ug" data-role="Teacher" data-password="DemoPass123!">
               <span class="demo-role">Teacher</span>
               <span class="demo-email">teacher@kinaawa.ac.ug</span>
             </button>
@@ -102,10 +110,10 @@
         </details>
       </div>
     </div>
-  </section>
+  </main>
 
   <!-- App Shell (hidden until authenticated) -->
-  <section id="app-shell" class="screen" role="main" aria-label="Application" hidden>
+  <div id="app-shell" class="screen app-shell" role="main" aria-label="Application" hidden>
     <!-- Mobile sidebar overlay -->
     <div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
 
@@ -113,8 +121,12 @@
     <aside id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
       <div class="sidebar-header">
         <div class="tenant-badge" id="tenant-badge" aria-live="polite">
-          <span class="tenant-icon" aria-hidden="true">🏫</span>
-          <span class="tenant-name">Loading...</span>
+          <span class="tenant-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </span>
+          <span class="tenant-name" id="tenant-name">Loading...</span>
         </div>
         <button
           id="sidebar-close"
@@ -209,14 +221,21 @@
         <div id="page-body" class="page-body">
           <!-- Page-specific content will be rendered here -->
           <div class="dashboard-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">📊</div>
+            <div class="placeholder-icon" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="7" height="7" rx="1"/>
+              </svg>
+            </div>
             <h3>Dashboard</h3>
             <p>Select a section from the navigation to get started.</p>
           </div>
         </div>
       </main>
     </div>
-  </section>
+  </div>
 
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pydantic import BaseModel, Field
 from typing import Optional
 import uuid
@@ -23,10 +23,10 @@ class TermUpdate(BaseModel):
 
 
 class TermResponse(TermBase):
-    id: str
-    tenant_id: str
-    academic_year_id: str
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    academic_year_id: uuid.UUID
     is_current: bool
-    created_at: str
+    created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.rbac import require_headteacher_or_above
+from app.core.rbac import require_headteacher_or_above, require_teacher_or_above
 from app.core.security import get_current_tenant
 from app.models.term import Term
 from app.schemas.term import TermCreate, TermResponse, TermUpdate
@@ -54,7 +54,7 @@ async def create_term(
 @router.get("", response_model=list[TermResponse])
 async def list_terms(
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
     academic_year_id: UUID | None = None,
     skip: int = Query(0, ge=0),
@@ -75,7 +75,7 @@ async def list_terms(
 async def get_term(
     term_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
 ) -> TermResponse:
     """Get a term by ID."""

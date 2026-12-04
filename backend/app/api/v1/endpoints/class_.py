@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.rbac import require_headteacher_or_above
+from app.core.rbac import require_headteacher_or_above, require_teacher_or_above
 from app.core.security import get_current_tenant
 from app.models.class_ import Class
 from app.schemas.class_ import ClassCreate, ClassResponse, ClassUpdate
@@ -39,7 +39,7 @@ async def create_class(
 @router.get("", response_model=list[ClassResponse])
 async def list_classes(
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
     level_category: str | None = Query(None),
     skip: int = Query(0, ge=0),
@@ -59,7 +59,7 @@ async def list_classes(
 async def get_class(
     class_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
 ) -> ClassResponse:
     """Get a class by ID."""
@@ -73,7 +73,7 @@ async def get_class(
 async def get_class_students(
     class_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[UUID, Depends(require_headteacher_or_above)],
+    current_user: Annotated[UUID, Depends(require_teacher_or_above)],
     tenant: Annotated[UUID, Depends(get_current_tenant)],
 ) -> list:
     """Get students in a class."""
