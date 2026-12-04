@@ -115,9 +115,22 @@ async def list_invoices(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
-    """List invoices for the current tenant."""
+    """List invoices for the current tenant.
+
+    Parents may only list invoices for a student linked to their guardian.
+    """
     from sqlalchemy import select
     from app.models.invoice import Invoice, InvoiceStatus
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import parent_linked_student_ids
+
+        linked = await parent_linked_student_ids(db, tenant.id, current_user.id)
+        if student_id is None or student_id not in linked:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not linked to this student.",
+            )
 
     stmt = select(Invoice).where(Invoice.tenant_id == tenant.id)
 
@@ -151,6 +164,13 @@ async def get_invoice(
     invoice_data = await invoice_service.get_invoice_with_balance(db, tenant.id, invoice_id)
     if not invoice_data:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        await ensure_parent_student_access(
+            db, tenant, current_user, invoice_data["invoice"].student_id
+        )
 
     invoice = invoice_data["invoice"]
     return InvoiceWithBalance(
@@ -244,6 +264,11 @@ async def get_student_invoices(
     """Get all invoices for a student with computed balances."""
     from app.models.student import Student
     from sqlalchemy import select
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        await ensure_parent_student_access(db, tenant, current_user, student_id)
 
     # Verify student exists in tenant
     student_result = await db.execute(

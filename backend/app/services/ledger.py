@@ -355,6 +355,7 @@ class LedgerService(TenantScopedService[LedgerEntry]):
                 selectinload(LedgerEntry.student).selectinload(Student.class_),
                 selectinload(LedgerEntry.invoice),
                 selectinload(LedgerEntry.tenant),
+                selectinload(LedgerEntry.created_by_user),
             )
             .where(LedgerEntry.tenant_id == tenant_id, LedgerEntry.id == entry_id)
         )

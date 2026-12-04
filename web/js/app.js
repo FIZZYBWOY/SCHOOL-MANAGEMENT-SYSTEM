@@ -7,7 +7,9 @@ import { api, ApiError } from './api.js';
 import { isAcademicsSection, renderAcademics } from './academics.js';
 import { isBillingSection, renderBilling } from './billing.js';
 import { initGlobalSyncBadge, isDirectorSmsSection, renderDirectorSms } from './director_sms.js';
+import { isParentPortalSection, renderParentPortal } from './parent_portal.js';
 import { isStudentsSection, renderStudents } from './students.js';
+import { isSuperAdminSection, renderSuperAdmin } from './super_admin.js';
 import {
   getSession,
   isAuthenticated,
@@ -161,6 +163,7 @@ const NAV = {
       items: [
         { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
         { id: 'fees', label: 'Fees & Payments', icon: 'fees' },
+        { id: 'attendance', label: 'Attendance', icon: 'attendance' },
         { id: 'reports', label: 'Report Cards', icon: 'reports' },
         { id: 'communication', label: 'Messages', icon: 'communication' },
       ],
@@ -357,6 +360,16 @@ function selectSection(sectionId, label) {
   }
   if (isDirectorSmsSection(sectionId, role)) {
     renderDirectorSms(sectionId);
+    closeSidebar();
+    return;
+  }
+  if (isParentPortalSection(sectionId, role)) {
+    renderParentPortal(sectionId);
+    closeSidebar();
+    return;
+  }
+  if (isSuperAdminSection(sectionId, role)) {
+    renderSuperAdmin(sectionId);
     closeSidebar();
     return;
   }

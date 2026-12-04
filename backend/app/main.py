@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.endpoints import (
     academic_year,
+    admin,
     assessment,
     auth,
     class_,
@@ -16,6 +17,7 @@ from app.api.v1.endpoints import (
     ledger,
     mark,
     notification,
+    parent,
     payment_webhook,
     report_card,
     student,
@@ -74,6 +76,8 @@ app.include_router(mark.router, prefix=api_prefix, tags=["marks"])
 app.include_router(report_card.router, prefix=api_prefix, tags=["report-cards"])
 app.include_router(notification.router, prefix=api_prefix, tags=["notifications"])
 app.include_router(sync.router, prefix=api_prefix, tags=["sync"])
+app.include_router(parent.router, prefix=api_prefix)
+app.include_router(admin.router, prefix=api_prefix)
 
 
 @app.get("/")

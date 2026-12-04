@@ -1,5 +1,8 @@
-from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
 from typing import Optional
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator
 import re
 
 
@@ -19,14 +22,21 @@ class TenantCreate(TenantBase):
     pass
 
 
+class TenantOnboardRequest(TenantCreate):
+    """Create a tenant plus an optional initial director/admin user."""
+    admin_email: Optional[str] = Field(None, max_length=255)
+    admin_password: Optional[str] = Field(None, min_length=8, max_length=128)
+    admin_full_name: Optional[str] = Field(None, max_length=255)
+
+
 class TenantUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     is_active: Optional[bool] = None
 
 
 class TenantResponse(TenantBase):
-    id: str
+    id: UUID
     is_active: bool
-    created_at: str
+    created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -188,6 +188,10 @@ async def get_student_balance(
     tenant: Tenant = Depends(get_current_tenant),
 ):
     """Get computed fee balance for a student (debits - credits)."""
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        await ensure_parent_student_access(db, tenant, current_user, student_id)
     try:
         balance = await ledger_service.get_student_balance(db, tenant.id, student_id)
         return balance
@@ -211,6 +215,11 @@ async def get_student_ledger(
     """Get ledger entries for a student."""
     from app.models.student import Student
     from sqlalchemy import select
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        await ensure_parent_student_access(db, tenant, current_user, student_id)
 
     # Verify student exists in tenant
     student_result = await db.execute(
@@ -238,6 +247,23 @@ async def get_invoice_ledger(
     tenant: Tenant = Depends(get_current_tenant),
 ):
     """Get ledger entries for an invoice."""
+    if current_user.role and current_user.role.name == "parent":
+        from sqlalchemy import select as _select
+        from app.models.invoice import Invoice as _Invoice
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        inv = (
+            await db.execute(
+                _select(_Invoice).where(
+                    _Invoice.id == invoice_id,
+                    _Invoice.tenant_id == tenant.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if not inv:
+            raise HTTPException(status_code=404, detail="Invoice not found")
+        await ensure_parent_student_access(db, tenant, current_user, inv.student_id)
+
     entries = await ledger_service.get_invoice_ledger(db, tenant.id, invoice_id)
     return entries
 
@@ -271,6 +297,11 @@ async def download_payment_receipt_pdf(
     student = entry.student
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import ensure_parent_student_access
+
+        await ensure_parent_student_access(db, tenant, current_user, student.id)
 
     # Get invoice if linked
     invoice = entry.invoice

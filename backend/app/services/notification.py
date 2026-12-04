@@ -9,7 +9,7 @@ from typing import Any, Optional
 from uuid import UUID
 
 import httpx
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -384,6 +384,8 @@ class NotificationService(TenantScopedService[NotificationTemplate]):
         tenant_id: UUID,
         *,
         student_id: UUID | None = None,
+        student_ids: list[UUID] | None = None,
+        guardian_id: UUID | None = None,
         event_type: NotificationEventType | None = None,
         status: NotificationStatus | None = None,
         channel: NotificationChannel | None = None,
@@ -393,6 +395,15 @@ class NotificationService(TenantScopedService[NotificationTemplate]):
         stmt = select(NotificationLog).where(NotificationLog.tenant_id == tenant_id)
         if student_id is not None:
             stmt = stmt.where(NotificationLog.student_id == student_id)
+        # Ownership scoping (used for parent role): logs for any linked
+        # student OR for the parent's own guardian account.
+        ownership_clauses = []
+        if student_ids is not None:
+            ownership_clauses.append(NotificationLog.student_id.in_(student_ids))
+        if guardian_id is not None:
+            ownership_clauses.append(NotificationLog.guardian_id == guardian_id)
+        if ownership_clauses:
+            stmt = stmt.where(or_(*ownership_clauses))
         if event_type is not None:
             stmt = stmt.where(NotificationLog.event_type == event_type)
         if status is not None:

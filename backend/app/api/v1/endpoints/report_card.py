@@ -204,27 +204,8 @@ async def delete_report_card(
     await db.commit()
 
 
-@router.get(
-    "/{report_card_id}/pdf",
-    response_class=StreamingResponse,
-    summary="Download report card as PDF",
-)
-async def download_report_card_pdf(
-    report_card_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_teacher_or_above),
-    tenant: Tenant = Depends(get_current_tenant),
-):
-    """
-    Download a report card as a PDF file.
-
-    Requires teacher role or above. Returns the PDF inline for viewing in browser.
-    """
-    # Get report card with all details
-    report_card = await report_card_service.get_with_details(db, tenant.id, report_card_id)
-    if not report_card:
-        raise HTTPException(status_code=404, detail="Report card not found")
-
+async def build_report_card_pdf_response(db, tenant: Tenant, report_card, report_card_id: UUID):
+    """Render a report card (with eagerly-loaded details) to a PDF response."""
     # Prepare student info
     student = report_card.student
     academic_year = report_card.academic_year
@@ -258,7 +239,7 @@ async def download_report_card_pdf(
         class_name=student.class_.name if student.class_ else "N/A",
         stream=student.class_.stream if student.class_ else None,
         date_of_birth=student.date_of_birth.strftime("%d %b %Y") if student.date_of_birth else "N/A",
-        gender=student.gender.value if student.gender else "N/A",
+        gender=student.gender.value if hasattr(student.gender, "value") else (student.gender or "N/A"),
         subjects=subjects,
         mean_grade=report_card.mean_grade,
         mean_points=report_card.mean_points,
@@ -285,3 +266,25 @@ async def download_report_card_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
+
+
+@router.get(
+    "/{report_card_id}/pdf",
+    response_class=StreamingResponse,
+    summary="Download report card as PDF",
+)
+async def download_report_card_pdf(
+    report_card_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_teacher_or_above),
+    tenant: Tenant = Depends(get_current_tenant),
+):
+    """
+    Download a report card as a PDF file.
+
+    Requires teacher role or above. Returns the PDF inline for viewing in browser.
+    """
+    report_card = await report_card_service.get_with_details(db, tenant.id, report_card_id)
+    if not report_card:
+        raise HTTPException(status_code=404, detail="Report card not found")
+    return await build_report_card_pdf_response(db, tenant, report_card, report_card_id)

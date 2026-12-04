@@ -348,11 +348,33 @@ async def list_notification_logs(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(100, ge=1, le=500, description="Maximum number of records to return"),
 ):
-    """List notification delivery logs for the current tenant."""
+    """List notification delivery logs for the current tenant.
+
+    Parents only see logs for their own guardian account or linked children.
+    """
+    student_ids = None
+    guardian_id = None
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import (
+            get_parent_guardian,
+            parent_linked_student_ids,
+        )
+
+        guardian = await get_parent_guardian(db, tenant.id, current_user.id)
+        guardian_id = guardian.id if guardian else None
+        student_ids = list(await parent_linked_student_ids(db, tenant.id, current_user.id))
+        if student_id is not None and student_id not in student_ids:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not linked to this student.",
+            )
+
     logs, total = await notification_service.list_logs(
         db=db,
         tenant_id=tenant.id,
         student_id=student_id,
+        student_ids=student_ids,
+        guardian_id=guardian_id,
         event_type=event_type,
         status=status,
         channel=channel,
@@ -387,4 +409,19 @@ async def get_notification_log(
     log = (await db.execute(stmt)).scalar_one_or_none()
     if not log:
         raise HTTPException(status_code=404, detail="Notification log not found")
+
+    if current_user.role and current_user.role.name == "parent":
+        from app.api.v1.endpoints.parent import (
+            get_parent_guardian,
+            parent_linked_student_ids,
+        )
+
+        guardian = await get_parent_guardian(db, tenant.id, current_user.id)
+        linked = await parent_linked_student_ids(db, tenant.id, current_user.id)
+        own_guardian = guardian.id if guardian else None
+        if log.guardian_id != own_guardian and (
+            log.student_id is None or log.student_id not in linked
+        ):
+            raise HTTPException(status_code=403, detail="Not authorized to view this log")
+
     return NotificationLogResponse.model_validate(log)
